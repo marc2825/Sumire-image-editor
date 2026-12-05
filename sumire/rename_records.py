@@ -60,7 +60,7 @@ def stage_records(plans, token):
         with closing(connect_owned(reference["path"])) as connection:
             with connection:
                 connection.execute("CREATE TABLE IF NOT EXISTS rename_tasks (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-                connection.execute("INSERT INTO rename_tasks VALUES (?,?)", (token, json.dumps(payload)))
+                connection.execute("INSERT INTO rename_tasks (id, payload) VALUES (?,?)", (token, json.dumps(payload)))
 
 
 def validate_references(references):

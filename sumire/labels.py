@@ -182,16 +182,16 @@ class ReviewLabels:
                     connection.execute(f"PRAGMA application_id={APPLICATION_ID}")
                     connection.execute("CREATE TABLE IF NOT EXISTS review_labels (source TEXT PRIMARY KEY, label TEXT NOT NULL)")
                     connection.executemany("DELETE FROM review_labels WHERE source = ?", [(key,) for key in updates])
-                    connection.executemany("INSERT INTO review_labels VALUES (?, ?)",
+                    connection.executemany("INSERT INTO review_labels (source, label) VALUES (?, ?)",
                                            [(key, label) for key, label in updates.items() if label is not None])
                     if notes:
                         connection.execute("CREATE TABLE IF NOT EXISTS review_notes (source TEXT PRIMARY KEY, note TEXT NOT NULL)")
                         connection.executemany("DELETE FROM review_notes WHERE source = ?", [(key,) for key in notes])
-                        connection.executemany("INSERT INTO review_notes VALUES (?, ?)", [(key, note) for key, note in notes.items() if note])
+                        connection.executemany("INSERT INTO review_notes (source, note) VALUES (?, ?)", [(key, note) for key, note in notes.items() if note])
                     if tags:
                         connection.execute("CREATE TABLE IF NOT EXISTS review_tags (source TEXT PRIMARY KEY, tags TEXT NOT NULL)")
                         connection.executemany("DELETE FROM review_tags WHERE source = ?", [(key,) for key in tags])
-                        connection.executemany("INSERT INTO review_tags VALUES (?, ?)",
+                        connection.executemany("INSERT INTO review_tags (source, tags) VALUES (?, ?)",
                                                [(key, json.dumps(list(value), ensure_ascii=False)) for key, value in tags.items() if value])
         except sqlite3.Error:
             raise OSError("Cannot write review labels") from None

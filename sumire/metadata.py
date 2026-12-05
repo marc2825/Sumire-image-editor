@@ -313,7 +313,7 @@ class MetadataStore:
                 connection.execute(f"PRAGMA max_page_count={128 * 1024 * 1024 // page_size}")
                 with connection:
                     connection.execute(f"CREATE TABLE IF NOT EXISTS metadata_backups ({SCHEMAS['metadata_backups']})")
-                    connection.execute("INSERT OR REPLACE INTO metadata_backups VALUES (?,?,?,?)",
+                    connection.execute("INSERT OR REPLACE INTO metadata_backups (source, digest, previous_digest, payload) VALUES (?,?,?,?)",
                                        (label_key(source), digest.hex(), previous_digest.hex() if previous_digest else None, payload))
         except (OSError, sqlite3.Error):
             raise ImageProblem(tr("復元用メタデータをDBへ保存できないため、画像の保存を中止しました。")) from None

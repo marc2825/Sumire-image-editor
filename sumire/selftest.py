@@ -27,6 +27,17 @@ LANGUAGE_CODES = ("ja", "en", "zh_CN")
 SCALES = (1.25, 1.5)
 KANA = re.compile("[぀-ヿ]")
 SECRET_TEXT = "synthetic self-test prompt"
+# A fixed Ed25519 key (seed 00 01 … 1f, never trusted for anything) and its OpenSSH signature of
+# SIGNED_TEXT, to prove that this build can check update signatures (update_signature below).
+SIGNED_TEXT = b"Sumire self-test"
+SIGNING_TEST_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4"
+SIGNING_TEST_SIGNATURE = """-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgA6EHv/POEL4dcN0Y50vAmWfk1j
+CbpQ1fHdyGZBJVMbgAAAAQc3VtaXJlLXNlbGYtdGVzdAAAAAAAAAAGc2hhNTEyAAAAUwAA
+AAtzc2gtZWQyNTUxOQAAAECJZGWkw+IWcCZerrp+56S8wmmpNYOfTbI+2M38PzPAaNyf3N
+IhFA//iYPbNRZGPKLlPvVinBzwuk+/gylke3kE
+-----END SSH SIGNATURE-----
+"""
 
 
 def redact(value):
@@ -210,6 +221,25 @@ def explorer_menu():
     return {"launcher": launcher, "verbs": len(entries), "commands": commands, "registered": False}
 
 
+def update_signature():
+    """The bundled cryptography checks signatures: a good one passes, a changed text does not.
+    Without this, a build missing its native library would install fine and never update again."""
+    from . import update_keys
+    from . import update_signing as signing
+    key = signing.public_key(SIGNING_TEST_KEY)
+    require(signing.verify(SIGNED_TEXT, SIGNING_TEST_SIGNATURE, "sumire-self-test", [key]) == key, "valid signature")
+    try:
+        signing.verify(SIGNED_TEXT + b".", SIGNING_TEST_SIGNATURE, "sumire-self-test", [key])
+    except signing.SignatureError:
+        pass
+    else:
+        raise AssertionError("a changed text was accepted")
+    import cryptography
+    return {"cryptography": cryptography.__version__, "serial": update_keys.TRUST_SERIAL,
+            "signing_keys": [signing.fingerprint(signing.public_key(line)) for line in update_keys.SIGNING_KEYS],
+            "recovery_keys": [signing.fingerprint(signing.public_key(line)) for line in update_keys.RECOVERY_KEYS]}
+
+
 def loaded_libraries():
     """Which Qt and image libraries this process loaded, and from where (Windows only)."""
     if os.name != "nt":
@@ -282,6 +312,7 @@ def run(folder: Path) -> int:
     checks.run("qt_translations", qt_translations)
     checks.run("texts_and_help", texts_and_help)
     checks.run("explorer_menu", explorer_menu)
+    checks.run("update_signature", update_signature)
     checks.run("loaded_libraries", loaded_libraries)
     checks.run("interfaces", lambda: interfaces(folder))
     report = {"passed": checks.passed(), "finished": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "checks": checks.results}

@@ -24,7 +24,8 @@ def note(text):
 
 
 class SettingsDialog(QDialog):
-    PAGES = (tr("保存"), tr("管理記録"), tr("ショートカット"), tr("表示・取り込み"), tr("NovelAI連携"), tr("Windows連携"), tr("情報"))
+    PAGES = (tr("保存"), tr("管理記録"), tr("ショートカット"), tr("表示・取り込み"), tr("NovelAI連携"), tr("Windows連携"), tr("更新"),
+             tr("情報"))
 
     def __init__(self, window):
         super().__init__(window)
@@ -45,7 +46,7 @@ class SettingsDialog(QDialog):
         self.pages = QStackedWidget()
         self.headings = []
         for title, builder in zip(self.PAGES, (self.save_page, self.records_page, self.shortcuts_page, self.view_page,
-                                                self.novelai_page, self.windows_page, self.about_page)):
+                                                self.novelai_page, self.windows_page, self.update_page, self.about_page)):
             self.headings.append([])
             content = QWidget()
             column = QVBoxLayout(content)
@@ -125,6 +126,8 @@ class SettingsDialog(QDialog):
         return box
 
     def done(self, result):
+        # A check or download still running is cancelled; nothing is kept half done.
+        self.update_panel.stop()
         # The window outlives this dialog; stop its widgets from updating deleted checkboxes.
         for source, follow in self.followers:
             try:
@@ -333,6 +336,11 @@ class SettingsDialog(QDialog):
             row.addWidget(button)
         row.addStretch(1)
         layout.addLayout(row)
+
+    def update_page(self, layout):
+        from .update_ui import UpdatePanel
+        self.update_panel = UpdatePanel(self.window, self)
+        layout.addWidget(self.update_panel)
 
     def about_page(self, layout):
         window = self.window

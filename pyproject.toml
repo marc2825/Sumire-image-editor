@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sumire-image"
-version = "1.7.0"
+version = "1.8.0"
 description = "Offline image redaction and metadata removal for Windows"
 requires-python = ">=3.12"
 license = "MIT"
-dependencies = ["PySide6-Essentials>=6.8,<7", "Pillow>=11,<13"]
+dependencies = ["PySide6-Essentials>=6.8,<7", "Pillow>=11,<13", "cryptography>=44,<52"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "pytest-qt>=4.4,<5", "pyinstaller>=6.10,<7"]

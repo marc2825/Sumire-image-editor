@@ -138,6 +138,14 @@ Memory limits:
 - Undo history is trimmed from the oldest, at about 80 steps or 48 MiB per image (the last step is always kept).
 - List thumbnails are only for display and are never used for saving.
 
+## Network access
+
+- Sumīre goes online only when you press “Check for updates” or “Download and update” under “Updates” in the settings. It connects only to GitHub (`api.github.com` and the servers of the release files).
+- It sends only the request itself. No images, metadata, records, settings or personal information are sent. GitHub keeps your IP address and the time.
+- There is no automatic check at start, no background traffic and no usage reporting (telemetry).
+- Handing images to NovelAI only opens your default browser; the app itself does not go online.
+- The folder used for updates (`update` inside the app folder) and the copies of the settings kept before switching versions (`%LOCALAPPDATA%\Sumīre\update-backups`, the last 3) contain no images or metadata. See [In-app updates](UPDATES.md).
+
 ## What this app cannot prevent
 
 - There is no guarantee that mosaic or blur hides completely. For anything that must stay hidden, fill it at 100% opacity and check at actual size ([how they are calculated and what remains](../technical/HIDING.md), Japanese).

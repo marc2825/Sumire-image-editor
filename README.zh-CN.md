@@ -1,6 +1,6 @@
 # Sumīre — 图像修整
 
-[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.zh-CN.txt)
+[![version](https://img.shields.io/badge/version-1.8.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.zh-CN.txt)
 
 [日本語](README.md) · [English](README.en.md) · 简体中文
 
@@ -32,13 +32,15 @@ Sumīre 是一款适用于 Windows 11 的应用，可以用马赛克或模糊隐
 - 将不含元数据的图像交给 NovelAI 或其他应用
 - 无需解压即可查看和分拣 ZIP 中的图像，只导出所选图像（不会更改 ZIP）
 
-界面支持日语、英语和简体中文。本应用不进行网络通信，仅在使用 NovelAI 时打开默认浏览器。
+界面支持日语、英语和简体中文。本应用仅在设置的“更新”中按下“检查更新”或“下载并更新”时联网（连接 GitHub，不发送图像或工作记录）。使用 NovelAI 时会打开默认浏览器。
 
 ## 开始使用
 
 ### Windows 版
 
 解压完整的发行 ZIP，运行 `sumire.exe`。无需 Python。详见 [README-Windows.zh-CN.txt](README-Windows.zh-CN.txt)。
+
+从 1.8.0 起，可通过齿轮 →“更新”检查新版本并替换（通过签名和 SHA-256 验证，失败时恢复为原来的版本）。详见[应用内更新](docs/zh-CN/UPDATES.md)。
 
 ### 从源代码运行
 
@@ -94,6 +96,7 @@ python3 -m venv .venv
 
 - [操作指南](docs/zh-CN/USAGE.md)：各功能的详细说明
 - [保存与隐私](docs/zh-CN/SAVING_AND_PRIVACY.md)：保存的机制、检查的内容和限制
+- [应用内更新](docs/zh-CN/UPDATES.md)：联网的范围、签名的验证、失败时和换回上一版本时的处理
 - [问题报告与需求](docs/zh-CN/CONTRIBUTING.md) · [安全](docs/zh-CN/SECURITY.md)
 
 更新记录、开发计划、开发说明和原理说明为日语。

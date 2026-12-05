@@ -43,7 +43,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python -m pip install --disable-pip-version-check -r scripts/ci-requirements.txt
-          python -m ruff check sumire scripts tests run_sumire.py
+          python -m ruff check sumire scripts tests run_sumire.py run_updater.py
           python -m mypy
       - name: Tests with coverage (Linux)
         if: runner.os == 'Linux'

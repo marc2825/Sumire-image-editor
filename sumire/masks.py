@@ -41,7 +41,7 @@ class MaskStore:
             with closing(connect_owned(self.path)) as connection:
                 with connection:
                     connection.execute(f"CREATE TABLE IF NOT EXISTS edit_masks ({SCHEMAS['edit_masks']})")
-                    connection.execute("INSERT OR REPLACE INTO edit_masks VALUES (?,?,?,?,?)", (label_key(source), digest.hex(), *image.size, stream.getvalue()))
+                    connection.execute("INSERT OR REPLACE INTO edit_masks (source, digest, width, height, png) VALUES (?,?,?,?,?)", (label_key(source), digest.hex(), *image.size, stream.getvalue()))
         except sqlite3.Error:
             raise OSError(tr("加工マスクの記録を保存できません。")) from None
 
@@ -50,7 +50,7 @@ class MaskStore:
             with closing(connect_owned(self.path)) as connection:
                 with connection:
                     connection.execute(f"CREATE TABLE IF NOT EXISTS geometry_edits ({SCHEMAS['geometry_edits']})")
-                    connection.execute("INSERT OR REPLACE INTO geometry_edits VALUES (?,?,?)",
+                    connection.execute("INSERT OR REPLACE INTO geometry_edits (source, digest, recipe) VALUES (?,?,?)",
                                        (label_key(source), digest.hex(), json.dumps({"source_digest": source_digest.hex() if source_digest else None, "steps": steps})))
         except sqlite3.Error:
             raise OSError(tr("画像の変換手順を記録できません。")) from None

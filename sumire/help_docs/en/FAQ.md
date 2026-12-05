@@ -72,6 +72,14 @@ Register it in “Settings (gear) → Windows”. On Windows 11 it is under “S
 
 Sumīre prepares the image and opens the browser. Importing, choosing Image2Image and generating are done in the browser.
 
+## I want to update to a new version
+
+Check with “Settings (gear) → Updates → Check for updates”, then press “Download and update”. When the checks are done, Sumīre closes, replaces its files and starts the new version. It goes online only when you press these two buttons, and sends no images or records.
+
+## Sumīre does not start after an update, or I want to go back to the previous version
+
+If it starts, use “Settings (gear) → Updates → Previous version → Go back to <version>…”. If it does not start, double-click `updater\sumire-update.exe` in Sumīre's folder: it undoes an interrupted update or goes back to the previous version. Settings and records stay as they are.
+
 ## I want to report a problem
 
 “Settings (gear) → About → Details of the last error” copies the version and the error. Send it with the steps to reproduce to the contact listed where you got Sumīre. Do not attach private images or records.

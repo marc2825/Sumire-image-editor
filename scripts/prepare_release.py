@@ -5,7 +5,7 @@ from pathlib import Path
 import platform
 
 from PIL import Image, ImageDraw
-from sumire import DISPLAY_VERSION, __version__
+from sumire import DATA_FORMAT, DISPLAY_VERSION, __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,24 +24,29 @@ def write_icon(path):
     icon.save(path, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
 
+def version_resource(exe, description):
+    version = tuple(int(n) for n in __version__.split(".")) + (0,)
+    return ("VSVersionInfo(\n"
+            f" ffi=FixedFileInfo(filevers={version!r}, prodvers={version!r}, mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0,0)),\n"
+            " kids=[StringFileInfo([StringTable('040904B0', [\n"
+            f" StringStruct('CompanyName', 'Sumīre'), StringStruct('FileDescription', '{description}'),\n"
+            f" StringStruct('FileVersion', '{DISPLAY_VERSION}'), StringStruct('ProductVersion', '{DISPLAY_VERSION}'),\n"
+            f" StringStruct('ProductName', 'Sumīre'), StringStruct('OriginalFilename', '{exe}'),\n"
+            " StringStruct('LegalCopyright', 'Copyright (c) 2026 marc2825; MIT License')])]), VarFileInfo([VarStruct('Translation', [1033,1200])])])\n")
+
+
 def prepare(root=ROOT):
     assets, build = root / "assets", root / "build"
     assets.mkdir(exist_ok=True)
     build.mkdir(exist_ok=True)
     write_icon(assets / "sumire.ico")
-    version = tuple(int(n) for n in __version__.split(".")) + (0,)
-    (build / "sumire-version.txt").write_text(
-        "VSVersionInfo(\n"
-        f" ffi=FixedFileInfo(filevers={version!r}, prodvers={version!r}, mask=0x3f, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0,0)),\n"
-        " kids=[StringFileInfo([StringTable('040904B0', [\n"
-        " StringStruct('CompanyName', 'Sumīre'), StringStruct('FileDescription', 'Sumīre image finishing'),\n"
-        f" StringStruct('FileVersion', '{DISPLAY_VERSION}'), StringStruct('ProductVersion', '{DISPLAY_VERSION}'),\n"
-        " StringStruct('ProductName', 'Sumīre'), StringStruct('OriginalFilename', 'sumire.exe'),\n"
-        " StringStruct('LegalCopyright', 'Copyright (c) 2026 marc2825; MIT License')])]), VarFileInfo([VarStruct('Translation', [1033,1200])])])\n",
-        encoding="utf-8")
-    inventory = {"Sumīre": DISPLAY_VERSION, "package_version": __version__, "Python": platform.python_version(),
-                 "platform": platform.platform()}
-    for package in ("PySide6-Essentials", "shiboken6", "Pillow", "PyInstaller", "pyinstaller-hooks-contrib"):
+    for name, exe, description in (("sumire-version.txt", "sumire.exe", "Sumīre image finishing"),
+                                   ("sumire-update-version.txt", "sumire-update.exe", "Sumīre updater")):
+        (build / name).write_text(version_resource(exe, description), encoding="utf-8")
+    inventory = {"Sumīre": DISPLAY_VERSION, "package_version": __version__, "data_format": DATA_FORMAT,
+                 "Python": platform.python_version(), "platform": platform.platform()}
+    for package in ("PySide6-Essentials", "shiboken6", "Pillow", "cryptography", "cffi", "PyInstaller",
+                    "pyinstaller-hooks-contrib"):
         inventory[package] = importlib.metadata.version(package)
     (build / "build-info.json").write_text(json.dumps(inventory, indent=2), encoding="utf-8")
     return inventory

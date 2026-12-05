@@ -1363,8 +1363,10 @@ class Workbench:
                 "workspace": self.workspace_state(session=True)}
 
     def remember_workspace(self):
-        settings = self.workspace_settings()
         data = dict(self.preferences.data)
+        # Keys this version does not know (written by a newer one) stay, for when that version runs again.
+        kept = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+        settings = {**kept, **self.workspace_settings()}
         workspaces = dict(data.get("workspaces", {})) if isinstance(data.get("workspaces", {}), dict) else {}
         if self.workspace_inputs:
             workspaces[self.workspace_key(self.workspace_inputs)] = self.workspace_state()

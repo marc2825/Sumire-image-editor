@@ -107,6 +107,14 @@ def main():
     i18n.set_language(choose_language())
     configure(app)
     arguments = sys.argv[1:]
+    # Started by the updater: this version must show its window before the update is kept.
+    after_update = None
+    if arguments[:1] == ["--after-update"] and len(arguments) >= 2:
+        after_update, arguments = arguments[1], arguments[2:]
+    from . import update_ui
+    update_env = update_ui.environment()
+    if not update_ui.at_start(update_env, after_update):
+        return 0
     if arguments[:1] == ["--open"]:
         arguments = arguments[1:]
     inputs = []
@@ -130,15 +138,20 @@ def main():
     window.show()
 
     def start():
+        update_ui.after_show(window, update_env, after_update)
         # Ask for the save method before anything can be saved on a new profile.
         window.first_run_setup()
         window.open_inputs(inputs) if inputs else window.resume_session()
 
     QTimer.singleShot(0, start)
     try:
-        return app.exec()
+        code = app.exec()
     finally:
         broker.close()
+    plan = getattr(window, "pending_update", None)
+    if plan:
+        update_ui.after_exit(update_env, plan)  # once this copy no longer holds the profile
+    return code
 
 
 if __name__ == "__main__":

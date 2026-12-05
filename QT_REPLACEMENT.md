@@ -7,7 +7,7 @@ An English summary is at the end.
 
 ## 配布物に入っているもの
 
-`Sumire-v1.7.0-win64.zip` を展開したフォルダーの `_internal` に、次のファイルがそのまま（改変・圧縮せずに）入っています。どれも PyPI の wheel（PySide6-Essentials 6.12.0・shiboken6 6.12.0）に含まれていたものです。
+`Sumire-v1.8.0-win64.zip` を展開したフォルダーの `_internal` に、次のファイルがそのまま（改変・圧縮せずに）入っています。どれも PyPI の wheel（PySide6-Essentials 6.12.0・shiboken6 6.12.0）に含まれていたものです。
 
 | 種類 | 版 | 場所（`_internal\` から） |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ An English summary is at the end.
 
 ## ソースコード
 
-- **Qt・PySide6・shiboken6**：同じ版の公式のソース一式を `Sumire-v1.7.0-qt-pyside6-source.zip` にまとめ、配布 ZIP と同じ場所から配布します。中身は download.qt.io で公開されている次のアーカイブで、Qt が公開している SHA-256 と照合しています。
+- **Qt・PySide6・shiboken6**：同じ版の公式のソース一式を `Sumire-v1.8.0-qt-pyside6-source.zip` にまとめ、配布 ZIP と同じ場所から配布します。中身は download.qt.io で公開されている次のアーカイブで、Qt が公開している SHA-256 と照合しています。
   - `qtbase-everywhere-src-6.12.0.tar.xz`
   - `qtsvg-everywhere-src-6.12.0.tar.xz`
   - `qtimageformats-everywhere-src-6.12.0.tar.xz`
@@ -50,6 +50,12 @@ Qt 6.12 と互換性のある Qt（MSVC 2022・64 ビットでビルドしたも
 
    終了コードが 0 なら、すべての確認に通っています。`self-test.json` の `loaded_libraries` に、実際に読み込んだ Qt のファイルとその SHA-256 が記録されるので、置き換えたファイルが使われたことを確かめられます。
 
+#### アプリ内の更新との関係
+
+- アプリ内で更新すると、`_internal` の Qt は新しい版に同梱のものに入れ替わります。差し替えたファイルは前の版といっしょに `update\previous\` に残るので、必要なら更新後にもう一度差し替えてください。
+- 「更新を確認」で、同梱のものと違うファイルの数を表示します。差し替えたままでも更新はできます。
+- 更新の前に新しい版の `--self-test` を自動で実行するのは、同梱の Qt の組み合わせだけです。差し替えた Qt での動作は、更新後に上の 4. の方法で確かめてください。
+
 ### B. ソースから作り直す
 
 公開しているソースから、配布物と同じ構成で作り直せます（Windows 11、Python 3.12 64 ビット）。
@@ -74,6 +80,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
 
 Sumīre for Windows uses Qt 6.12.0 and PySide6/shiboken6 6.12.0 under the GNU LGPL version 3. The libraries are unmodified files from the PySide6-Essentials and shiboken6 wheels and are stored as separate files in `_internal\PySide6\` and `_internal\shiboken6\` (PySide6's Python modules are inside `sumire.exe`).
 
-- **Source code**: `Sumire-v1.7.0-qt-pyside6-source.zip` is offered next to the distribution ZIP. It contains the official source archives of qtbase, qtsvg, qtimageformats, qttranslations and pyside-setup 6.12.0 from download.qt.io, checked against Qt's published SHA-256 values. `python -m scripts.fetch_qt_sources` downloads and checks the same files. Sumīre's own source (MIT) includes the build scripts and the pinned package versions.
+- **Source code**: `Sumire-v1.8.0-qt-pyside6-source.zip` is offered next to the distribution ZIP. It contains the official source archives of qtbase, qtsvg, qtimageformats, qttranslations and pyside-setup 6.12.0 from download.qt.io, checked against Qt's published SHA-256 values. `python -m scripts.fetch_qt_sources` downloads and checks the same files. Sumīre's own source (MIT) includes the build scripts and the pinned package versions.
 - **Replacing the libraries**: quit Sumīre, replace the `Qt6*.dll` files and plugins in `_internal\PySide6\` (and, for PySide6 itself, the `.pyd` files, `pyside6.abi3.dll` and `_internal\shiboken6\`) with compatible builds (Qt 6.12, MSVC 2022, x64), keeping the names. Then run `sumire.exe --self-test <folder>`; it exits with 0 when every check passes, and `self-test.json` lists the Qt files that were loaded with their SHA-256. To change PySide6's Python modules, rebuild with `scripts\build_windows.ps1` after installing your wheels.
+- **In-app updates** (from 1.8.0) put the bundled Qt files back; the replaced ones stay in `update\previous\` and can be copied over again after the update.
 - **Tested**: replacing Qt6Core, Qt6Gui, Qt6Widgets, Qt6Network and qwindows with Qt's separately distributed official 6.12.0 MSVC 2022 build passed the self-test, and the replaced files were the ones loaded. A self-built, modified Qt has not been tried.

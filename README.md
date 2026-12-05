@@ -1,6 +1,6 @@
 # Sumīre — 画像の仕上げ
 
-[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.txt)
+[![version](https://img.shields.io/badge/version-1.8.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.txt)
 
 
 [English](README.en.md) · [简体中文](README.zh-CN.md)
@@ -34,13 +34,15 @@
 - メタデータを除いて、NovelAIやほかのアプリへ渡す
 - ZIPの中の画像を展開せずに見て仕分け、選んだ画像だけを書き出す（ZIPは変更しません）
 
-表示言語は日本語・英語・簡体字中国語です。通信はせず、NovelAIを開くときだけ既定のブラウザーを使います。
+表示言語は日本語・英語・簡体字中国語です。通信するのは、設定の「更新」で「更新を確認」「ダウンロードして更新」を押したときだけです（GitHubに接続し、画像や作業記録は送りません）。NovelAIを開くときは既定のブラウザーを使います。
 
 ## 使い始める
 
 ### Windows版
 
 配布ZIPをすべて展開し、`sumire.exe` を起動します。Pythonは要りません。詳しくは[README-Windows.txt](README-Windows.txt)をご覧ください。
+
+1.8.0からは、歯車 →「更新」で新しい版を確認して入れ替えられます（署名とSHA-256で確かめ、失敗したら元の版に戻します）。詳しくは[アプリ内の更新](docs/UPDATES.md)をご覧ください。
 
 ### ソースから
 
@@ -96,6 +98,7 @@ python3 -m venv .venv
 
 - [操作ガイド](docs/USAGE.md)：各機能の詳しい説明
 - [保存とプライバシー](docs/SAVING_AND_PRIVACY.md)：保存の仕組み、確かめていること、限界
+- [アプリ内の更新](docs/UPDATES.md)：通信の範囲、署名の確認、失敗したとき・前の版に戻すとき
 - [仕組みの解説](docs/technical/README.md)：超解像・モザイク・Stealth PNGInfo・重複の判定
 - [開発・ビルド](docs/DEVELOPMENT.md)・[動作確認](docs/VALIDATION_SUMMARY.md)：開発者向け
 - [変更履歴](CHANGELOG.md)・[開発計画](ROADMAP.md)

@@ -1,4 +1,4 @@
-Sumīre 1.7.0 / Windows 11 x64
+Sumīre 1.8.0 / Windows 11 x64
 
 Getting started
 Extract the whole ZIP and double-click sumire.exe. Python is not needed.
@@ -35,12 +35,17 @@ After deciding where to keep the extracted folder, choose the gear at the top ri
 Register again after moving the folder, and remove the entry before deleting it.
 
 Updating
-Extract the new ZIP into another folder, quit the old app, then start the new one. Settings, records and edit projects carry over. Deleting the extracted folder leaves images, settings and records in place. Change or delete where records are kept under “Records” in the settings. If you added the right-click entry, register it again from the new folder.
+Open the gear → “Updates” → “Check for updates” to look for a new version, and press “Download and update” to install it. Sumīre checks the signature, the SHA-256 and the new version's self-test, then closes, replaces the files in the same folder and starts the new version. The folder stays where it is, so shortcuts, pins and the right-click entry keep working.
+Sumīre goes online only when you press one of these two buttons (it connects to GitHub and sends no images, work records or settings).
+The previous version stays in the update folder; “Updates” → “Previous version” → “Go back to <version>…” brings it back. Updating from the app needs a folder you can write to (it does not work inside Program Files).
+If sumire.exe no longer starts, double-click updater\sumire-update.exe. It undoes an interrupted update or goes back to the previous version.
+To update by hand, extract the new ZIP into another folder, quit the old app, then start the new one. Settings and records carry over. If you added the right-click entry, register it again from the new folder.
+See docs\en\UPDATES.md for details.
 
 Uninstalling
 1. If you added the right-click entry, double-click unregister-context-menu.cmd in the extracted folder to remove it (or use the gear → “Windows” → “Remove the right-click entry”).
 2. To remove settings and records too, delete the records under “Records” in the settings, then delete the %LOCALAPPDATA%\Sumīre folder (and, if you have used Sumīre since 0.4.0 or earlier, .sumire-index.sqlite3 in the image folders).
-3. Delete the extracted folder. Your images are not touched.
+3. Delete the extracted folder (including the update folder). Your images are not touched.
 
 Detailed instructions are in the docs folder (English in docs/en), changes in CHANGELOG.md (Japanese), and tested environments in docs/VALIDATION_SUMMARY.md (Japanese).
 For reporting problems see docs/en/SECURITY.md; licences are in LICENSE, THIRD_PARTY_NOTICES.md and the licenses folder, and how to replace Qt and get its source is in QT_REPLACEMENT.md.

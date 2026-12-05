@@ -111,6 +111,7 @@ class WorkspaceWindow(QMainWindow):
         self.closing_session = None
         self.app_controls_owner = None
         self.quit_confirmed = False
+        self.pending_update = None  # the updater's plan, run once the window has closed (update_ui)
         self.memory_limit = 512 * 1024 * 1024
         self.trimming_memory = False
         self.stack = QStackedWidget()
@@ -520,6 +521,7 @@ class WorkspaceWindow(QMainWindow):
 
     def cancel_close(self):
         self.quit_confirmed = False
+        self.pending_update = None
         self.close_mode = None
         self.close_order.clear()
         self.closing_session = None
@@ -587,9 +589,15 @@ class WorkspaceWindow(QMainWindow):
                 pass
         return True
 
+    def nothing_lost_on_quit(self):
+        """No unsaved edits and no originals kept for 「上書き前の元画像に戻す」."""
+        return not originals().files and not any(page.document is not None and page.document.dirty for page in self.workspaces())
+
     def closeEvent(self, event):
         if not self.shutdown_ready and not self.close_mode and not self.quit_confirmed:
-            if not self.confirm_quit():
+            # Closing to update was asked for already; it asks again only when something would be lost.
+            if not (self.pending_update and self.nothing_lost_on_quit()) and not self.confirm_quit():
+                self.pending_update = None
                 event.ignore()
                 return
             self.quit_confirmed = True
@@ -602,6 +610,7 @@ class WorkspaceWindow(QMainWindow):
                 self.preferences.save({**self.preferences.data, "session": snapshot})
             except OSError:
                 self.shutdown_ready = False
+                self.pending_update = None
                 self.welcome.error(tr("終了時のタブ一覧を保存できませんでした。設定の保存先と空き容量を確認し、もう一度終了してください。"))
                 event.ignore()
                 return

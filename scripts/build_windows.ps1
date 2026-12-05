@@ -1,4 +1,4 @@
-# Build the Windows distribution: a PyInstaller folder (onedir) packed into
+# Build the Windows distribution: a PyInstaller folder (onedir) and the updater packed into
 # dist\Sumire-v<version>-win64.zip. Run from a copy of the source on Windows:
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
@@ -40,5 +40,12 @@ if ($LASTEXITCODE -ne 0) { throw "Could not prepare the icon and version informa
     --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets `
     --exclude-module pillow_heif --exclude-module pi_heif run_sumire.py
 if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+# The updater (sumire-update.exe): a second, small build with the standard library only, so it
+# still runs when the app's own files are being replaced or are damaged (update_tool.py).
+& $python -m PyInstaller --noconfirm --onedir --windowed --noupx --name sumire-update `
+    --contents-directory _internal --icon assets/sumire.ico --version-file build/sumire-update-version.txt `
+    --exclude-module PySide6 --exclude-module shiboken6 --exclude-module PIL --exclude-module cryptography `
+    --exclude-module tkinter run_updater.py
+if ($LASTEXITCODE -ne 0) { throw "Updater build failed." }
 & $python -m scripts.package_windows
 if ($LASTEXITCODE -ne 0) { throw "Could not package the Windows release." }

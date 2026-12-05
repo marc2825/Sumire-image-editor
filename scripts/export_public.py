@@ -21,7 +21,7 @@ PUBLIC_NAME = "Sumire-image-editor"
 TOP_LEVEL = (".gitignore", "LICENSE", "README.md", "README.en.md", "README.zh-CN.md", "README-Windows.txt",
              "README-Windows.en.txt", "README-Windows.zh-CN.txt", "CHANGELOG.md", "ROADMAP.md",
              "THIRD_PARTY_NOTICES.md", "QT_REPLACEMENT.md", "SECURITY.md", "CONTRIBUTING.md", "pyproject.toml",
-             "run_sumire.py")
+             "run_sumire.py", "run_updater.py")
 SOURCE_TYPES = {"sumire": {".py"}, "scripts": {".py", ".pyw", ".ps1", ".txt"},
                 "tests": {".py"}, "assets": {".ico"}, "licenses": {".txt", ".md"},
                 "sumire/help_docs": {".md"}, "sumire/locales": {".json"}, "sumire/fonts": {".otf", ".txt"},

@@ -47,6 +47,8 @@ def test_licence_notices_name_the_pinned_packages():
     assert re.search(rf"\| PySide6・shiboken6 \| {re.escape(qt)} \| GNU LGPL v3", notices)
     assert re.search(rf"\| Pillow \| {re.escape(pinned['pillow'])} \|", notices)
     assert re.search(rf"\| PyInstaller のブートローダー \| {re.escape(pinned['pyinstaller'])} \|", notices)
+    for package in ("cryptography", "cffi", "pycparser"):
+        assert re.search(rf"\| {package} \| {re.escape(pinned[package])} \|", notices), package
     replacement = text("QT_REPLACEMENT.md")
     assert f"PySide6-Essentials {qt}・shiboken6 {qt}" in replacement and f"Qt {qt}" in replacement
 

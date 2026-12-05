@@ -1,6 +1,6 @@
 # Sumīre — image finishing
 
-[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.en.txt)
+[![version](https://img.shields.io/badge/version-1.8.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.en.txt)
 
 [日本語](README.md) · English · [简体中文](README.zh-CN.md)
 
@@ -32,13 +32,15 @@ On the first start, choose whether to overwrite the originals or save to a separ
 - Hand images without metadata to NovelAI or other apps
 - View and sort the images in a ZIP without extracting it, and export only the chosen ones (the ZIP is not changed)
 
-The interface is available in Japanese, English and Simplified Chinese. Sumīre makes no network requests; it only opens your default browser for NovelAI.
+The interface is available in Japanese, English and Simplified Chinese. Sumīre goes online only when you press “Check for updates” or “Download and update” under “Updates” in the settings (it connects to GitHub and sends no images or work records). It opens your default browser for NovelAI.
 
 ## Getting started
 
 ### Windows
 
 Extract the whole distribution ZIP and run `sumire.exe`. Python is not needed. See [README-Windows.en.txt](README-Windows.en.txt).
+
+From 1.8.0, the gear → “Updates” checks for a new version and installs it (it is checked by signature and SHA-256, and if anything fails, the version you had is put back). See [In-app updates](docs/en/UPDATES.md).
 
 ### From source
 
@@ -94,6 +96,7 @@ More:
 
 - [Usage guide](docs/en/USAGE.md): every feature in detail
 - [Saving and privacy](docs/en/SAVING_AND_PRIVACY.md): how saving works, what is checked, and the limits
+- [In-app updates](docs/en/UPDATES.md): what goes online, how signatures are checked, what to do when something fails or to go back to the previous version
 - [Reporting problems and requests](docs/en/CONTRIBUTING.md) · [Security](docs/en/SECURITY.md)
 
 The change log, roadmap, development notes and technical explanations are in Japanese.
