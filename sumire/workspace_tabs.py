@@ -478,6 +478,8 @@ class WorkspaceWindow(QMainWindow):
             page = self.tabs.widget(index)
             rename = menu.addAction(tr("タブの名前を変更…"), lambda: self.rename_tab(page))
             rename.setEnabled(bool(page.workspace_inputs))
+            if page.workspace_inputs:
+                page.add_reveal_actions(menu)
             menu.addSeparator()
             menu.addAction(tr("このタブを閉じる"), lambda: self.close_tab(self.tabs.widget(index)))
         menu.addAction(tr("すべての作業タブを閉じる"), self.close_all_tabs)

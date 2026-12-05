@@ -9,7 +9,7 @@ from time import monotonic
 from PIL import Image
 
 from PySide6.QtCore import QEvent, QPointF, QSize, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QFontMetrics, QKeySequence, QShortcut
+from PySide6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFont, QFontMetrics, QKeySequence, QShortcut
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (
     QAbstractScrollArea, QAbstractSpinBox, QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -37,6 +37,9 @@ from .rename_features import RenameFeatures
 from .masks import MaskStore
 from .shortcuts import QUICK_TAG_COMMANDS, ShortcutDialog, hint, load_bindings, matches
 from .text_tool import TextStyle
+from .pen import PenStyle
+from .decorations import DecoStyle
+from .drawing_features import DrawingFeatures
 from .editor_features import EditorFeatures
 from .output_features import OutputFeatures
 from .folder_features import FolderFeatures
@@ -68,7 +71,8 @@ OVERWRITE_DEFAULT = False
 # A first start (and 「設定を初期状態に戻す」) brushes with the 「細かいモザイク」 preset.
 START_TOOL = DEFAULT_PRESETS["細かいモザイク"]
 
-class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, AppFeatures, RenameFeatures, BatchFeatures, Workbench, QMainWindow):
+class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, AppFeatures, RenameFeatures, BatchFeatures,
+             DrawingFeatures, Workbench, QMainWindow):
     closed = Signal(object)
     closeCancelled = Signal()
     stateChanged = Signal()
@@ -243,7 +247,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self._build_toast(root)
         self._build_save_popover()
         # (「メタデータを削除」 follows the image instead: see update_metadata_state.)
-        self.workspace_widgets = [self.undo_button, self.redo_button, self.save_state, self.metadata_state,
+        self.workspace_widgets = [self.undo_all_button, self.undo_button, self.redo_button, self.save_state, self.metadata_state,
                                   self.save_next_button, *self.view_controls]
         self.update_color_button()
         self.tool_changed()
@@ -336,9 +340,12 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.file_label.renameRequested.connect(self.rename_inline)
         self.file_label.setObjectName("fileName")
         self.file_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self.file_label.setMinimumWidth(96)
+        self.file_label.setMinimumWidth(72)  # the name elides; the bar stays on one row a little longer
         self.position_label = PositionField()
         self.position_label.jumpRequested.connect(self.jump_to_image)
+        self.undo_all_button = tool_button("undo_all", tr("最初まで戻す · この画像の編集を、開いたときの状態まで一度に戻します"),
+                                           self.history_to_start)
+        self.undo_all_button.setAccessibleName(tr("最初まで戻す"))
         self.undo_button = tool_button("undo", tr("元に戻す · Ctrl+Z"), lambda: self.history(False))
         self.redo_button = tool_button("redo", tr("やり直す · Ctrl+Shift+Z / Ctrl+Y"), lambda: self.history(True))
         self.save_state = QLabel()
@@ -405,7 +412,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.image_menu_button.setAccessibleName(tr("この画像の操作"))
         self.image_menu_button.setMenu(self.image_menu)
         self.image_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.image_state_widgets = [self.undo_button, self.redo_button, self.save_state, self.metadata_state]
+        self.image_state_widgets = [self.undo_all_button, self.undo_button, self.redo_button, self.save_state, self.metadata_state]
         self.image_action_widgets = [self.metadata_delete_button, self.save_next_button]
         self.image_bar_compact = None
         self.arrange_image_bar(False)
@@ -436,7 +443,8 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         first.addWidget(self.position_label)
         state = second if compact else first
         if compact:
-            for widget in (self.undo_button, self.redo_button, self.share_button, self.image_menu_button, self.tools_toggle):
+            for widget in (self.undo_all_button, self.undo_button, self.redo_button, self.share_button, self.image_menu_button,
+                           self.tools_toggle):
                 first.addWidget(widget)
             second.addStretch(1)
             for widget in (self.save_state, self.metadata_state):
@@ -475,6 +483,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.canvas.zoomChanged.connect(lambda scale: self.zoom_label.show_scale(scale))
         self.canvas.eraserRequested.connect(self.toggle_eraser)
         self.canvas.textToolRequested.connect(self.toggle_text)
+        self.canvas.penToolRequested.connect(self.toggle_pen)
+        self.canvas.decoToolRequested.connect(self.toggle_deco)
+        self.canvas.penFinished.connect(self.finish_pen)
         self.canvas.textRequested.connect(self.place_text)
         self.canvas.textEditRequested.connect(self.edit_text)
         self.canvas.textTransformed.connect(self.transform_text)
@@ -600,16 +611,21 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         tools.setContentsMargins(14, 14, 14, 12)
         tools.setSpacing(10)
         tools.addWidget(section_label(tr("道具")))
-        # The five tools in one form: an icon over its name, the chosen one in the accent.
+        # The tools in one form: an icon over its name, the chosen one in the accent. The shape the
+        # area tools are applied with is one button beside the eraser; its menu has the others.
         grid = QGridLayout()
         grid.setSpacing(4)
         self.mode_buttons = []
         self.key_hints = getattr(self, "key_hints", {})
+        toggles = {"erase": ("eraser", self.toggle_eraser), "text": ("text", self.toggle_text),
+                   "pen": ("pen", self.toggle_pen), "deco": ("deco", self.toggle_deco)}
         for number, (mode, text, glyph, tip) in enumerate([
                 ("mosaic", tr("モザイク"), "mosaic", BLUR_NOTE), ("blur", tr("ぼかし"), "blur", BLUR_NOTE),
                 ("fill", tr("塗りつぶし"), "fill", FILL_NOTE),
-                ("erase", tr("消しゴム"), "eraser", tr("E · なぞった部分を元画像に戻します。もう一度押すと元のツールに戻ります")),
-                ("text", tr("テキスト"), "text", tr("T · 画像をクリックして文字を入れます。フォント・大きさ・色を選べます"))]):
+                ("pen", tr("ペン"), "pen", tr("P · 画像に直接、線を描きます。色・太さ・線の質を選べます")),
+                ("text", tr("テキスト"), "text", tr("T · 画像をクリックして文字を入れます。フォント・大きさ・色を選べます")),
+                ("deco", tr("デコ"), "deco", tr("D · 星・ハート・音符などを画像に置きます。形・色・大きさを選べます")),
+                ("erase", tr("消しゴム"), "eraser", tr("E · なぞった部分を元画像に戻します。もう一度押すと元のツールに戻ります"))]):
             button = QToolButton()
             button.setProperty("variant", "tool")
             button.setText(text)
@@ -623,66 +639,62 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setMinimumHeight(52)
-            if mode == "erase":
-                button.clicked.connect(lambda *_args: self.toggle_eraser())
-                self.erase_button = button
-                self.key_hints["eraser"] = attach_key_hint(button)
-            elif mode == "text":
-                button.clicked.connect(lambda *_args: self.toggle_text())
-                self.text_button = button
-                self.key_hints["text"] = attach_key_hint(button)
+            if mode in toggles:
+                key, handler = toggles[mode]
+                button.clicked.connect(lambda *_args, handler=handler: handler())
+                self.key_hints[key] = attach_key_hint(button)
             else:
                 button.clicked.connect(lambda *_args, value=mode: self.set_mode(value))
+            if mode in toggles:  # erase_button, text_button, pen_button, deco_button
+                setattr(self, f"{mode}_button", button)
             self.mode_buttons.append((mode, button))
             grid.addWidget(button, *divmod(number, 3))
         for column in range(3):
             grid.setColumnStretch(column, 1)
-        tools.addLayout(grid)
         self.mode = "mosaic"
-        self.mode_before_erase = "mosaic"
-        self.mode_before_text = "mosaic"
-        self.mode_strengths = {"mosaic": START_TOOL["strength"], "blur": 20, "fill": 100, "erase": 100, "text": 100}
+        self.mode_before = {}  # the tool to go back to when a toggled tool (E, T, P, D) is switched off
+        self.mode_strengths = {"mosaic": START_TOOL["strength"], "blur": 20, "fill": 100, "erase": 100, "text": 100,
+                               "pen": 100, "deco": 100}
         self.text_style = TextStyle()
+        self.pen_style = PenStyle()
+        self.deco_style = DecoStyle()
         self.text_document = None
-        # Per image (while it stays open in this tab): {revision: TextState}.
+        # Per image (while it stays open in this tab): {revision: TextState}. Decorations are kept here too.
         self.text_store: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
         self.text_selected = False
-        # The shape: five icons. The combo box (never shown) holds the choice for settings and presets.
+        # The combo box (never shown) holds the shape for settings and presets; the menu changes it.
         self.shape_combo = QComboBox(right)
         for text, value in [(tr("ブラシ"), "brush"), (tr("長方形"), "rectangle"), (tr("楕円"), "ellipse"), (tr("多角形"), "polygon"), (tr("投げ縄"), "lasso")]:
             self.shape_combo.addItem(text, value)
             self.shape_combo.setItemData(self.shape_combo.count() - 1, SHAPE_TIPS[value], Qt.ItemDataRole.ToolTipRole)
         self.shape_combo.hide()
         self.shape_combo.currentIndexChanged.connect(self.tool_changed)
-        self.shape_row = QWidget()
-        shape = QVBoxLayout(self.shape_row)
-        shape.setContentsMargins(0, 0, 0, 0)
-        shape.setSpacing(6)
-        self.shape_label = ValueLabel()
-        shape.addWidget(self.shape_label)
-        segmented = QFrame()
-        segmented.setObjectName("segmented")
-        shapes = QHBoxLayout(segmented)
-        shapes.setContentsMargins(3, 3, 3, 3)
-        shapes.setSpacing(2)
-        self.shape_buttons = {}
+        self.shape_menu = QMenu(self)
+        self.shape_menu.setToolTipsVisible(True)
+        shape_group = QActionGroup(self.shape_menu)
+        shape_group.setExclusive(True)
+        self.shape_actions = {}
         for index in range(self.shape_combo.count()):
             value = self.shape_combo.itemData(index)
-            button = QToolButton()
-            button.setObjectName("segment")
-            button.setIcon(icon(value))
-            button.setIconSize(QSize(18, 18))
-            button.setCheckable(True)
-            button.setAccessibleName(self.shape_combo.itemText(index))
-            button.setToolTip(self.shape_combo.itemText(index) + " · " + SHAPE_TIPS[value])
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            button.setMinimumHeight(30)
-            button.clicked.connect(lambda *_args, number=index: self.shape_combo.setCurrentIndex(number))
-            shapes.addWidget(button)
-            self.shape_buttons[value] = button
-        shape.addWidget(segmented)
-        tools.addWidget(self.shape_row)
+            action = self.shape_menu.addAction(icon(value), self.shape_combo.itemText(index))
+            action.setToolTip(SHAPE_TIPS[value])
+            action.setCheckable(True)
+            shape_group.addAction(action)
+            action.triggered.connect(lambda *_args, number=index: self.shape_combo.setCurrentIndex(number))
+            self.shape_actions[value] = action
+        self.shape_button = self.shape_row = QToolButton()
+        self.shape_button.setObjectName("shapeChoice")
+        self.shape_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.shape_button.setIconSize(QSize(20, 20))
+        self.shape_button.setMenu(self.shape_menu)
+        self.shape_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.shape_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.shape_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.shape_button.setMinimumHeight(52)
+        grid.addWidget(self.shape_button, 2, 1, 1, 2)
+        tools.addLayout(grid)
+        tools.addWidget(self._build_pen_panel())
+        tools.addWidget(self._build_deco_panel())
         # Each slider has a number box beside its name for typing a value directly.
         self.brush_label = ValueLabel()
         self.brush = QSlider(Qt.Orientation.Horizontal)
@@ -1077,8 +1089,8 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             "save_next": self.save_next, "fit": self.canvas.fit,
             "actual_size": lambda: self.canvas.zoom(1 / self.canvas.scale),
             "zoom_in": lambda: self.canvas.zoom(1.25), "zoom_out": lambda: self.canvas.zoom(0.8),
-            "brush_smaller": lambda: self.brush.setValue(self.brush.value() - 10),
-            "brush_larger": lambda: self.brush.setValue(self.brush.value() + 10),
+            "brush_smaller": lambda: self.adjust_size(-1),
+            "brush_larger": lambda: self.adjust_size(1),
             "help": self.show_help, "strength_down": lambda: self.adjust_strength(-1),
             "strength_up": lambda: self.adjust_strength(1), "search": self.focus_search,
             "rejected": lambda: self.press_label("rejected"),
@@ -1248,7 +1260,8 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.after_load_message = message
 
     def busy(self):
-        return self.loading or self.finalizing or self.batch_job is not None or self.novelai_job is not None or self.canvas.stroke is not None
+        return (self.loading or self.finalizing or self.batch_job is not None or self.novelai_job is not None
+                or self.canvas.stroke is not None or self.canvas.pen_stroke is not None)
 
     def update_controls(self):
         self.fit_mosaic_size()
@@ -1272,6 +1285,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.editor_actions["quality"].setEnabled(idle)
         self.inverse_action.setEnabled(idle and self.shape_combo.currentData() != "brush")
         self.undo_button.setEnabled(has and not blocked and bool(self.document.undo_stack))
+        self.undo_all_button.setEnabled(self.undo_button.isEnabled())
         self.redo_button.setEnabled(has and not blocked and bool(self.document.redo_stack))
         self.save_next_button.setEnabled(has and not blocked)
         self.manual_save.setEnabled(has and not blocked)
@@ -1337,12 +1351,16 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.rename_button.setEnabled(has and idle)
         self.file_label.setEnabled(has and idle)
         self.number_button.setEnabled(paths and idle)
+        area = self.mode not in self.DRAWING_MODES
         self.shape_combo.setEnabled(not blocked)
-        for button in (*self.shape_buttons.values(), *(button for _, button in self.mode_buttons)):
+        self.shape_button.setEnabled(not blocked and area)
+        for button in (button for _, button in self.mode_buttons):
             button.setEnabled(not blocked)
-        self.brush.setEnabled(not blocked and self.shape_combo.currentData() == "brush")
+        for widget in self.drawing_widgets():
+            widget.setEnabled(not blocked)
+        self.brush.setEnabled(not blocked and area and self.shape_combo.currentData() == "brush")
         self.brush_box.setEnabled(self.brush.isEnabled())
-        self.strength.setEnabled(not blocked and self.mode not in ("erase", "text"))
+        self.strength.setEnabled(not blocked and self.mode not in ("erase", "text", "deco"))
         self.strength_box.setEnabled(self.strength.isEnabled())
         for widget in (self.weak_button, self.strong_button, self.color_button):
             widget.setEnabled(not blocked and self.mode == "fill")
@@ -1612,6 +1630,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         return Tool(self.mode, self.brush.value(), self.strength.value(), self.color, self.expansion.value(),
                     opacity=self.strength.value() if self.mode == "fill" else 100)
 
+    # Tools that draw (lines, text, shapes) rather than apply an effect to an area: no shape, brush or range.
+    DRAWING_MODES = ("pen", "text", "deco")
+
     def set_mode(self, mode):
         if self.busy() or mode not in self.mode_strengths:
             return
@@ -1627,11 +1648,14 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.fill_row.setVisible(mode == "fill")
         self.mosaic_fit.setVisible(mode == "mosaic")
         for widget in (self.strength, self.strength_label, self.strength_box):
-            widget.setVisible(mode not in ("erase", "text"))
-        # Text has its own settings (in the dialog that opens on a click); the area tools do not apply.
-        for widget in (self.shape_row, self.brush, self.brush_label, self.brush_box, self.expansion_row):
-            widget.setVisible(mode != "text")
-        if mode != "text":
+            widget.setVisible(mode not in ("erase", "text", "deco"))
+        # The pen, text and decorations have their own settings; the area tools' do not apply.
+        area = mode not in self.DRAWING_MODES
+        for widget in (self.brush, self.brush_label, self.brush_box, self.expansion_row):
+            widget.setVisible(area)
+        self.pen_panel.setVisible(mode == "pen")
+        self.deco_panel.setVisible(mode == "deco")
+        if mode not in ("text", "deco"):
             self.canvas.text_drag = None
             self.canvas.clear_text_preview()
         self.tool_changed()
@@ -1679,27 +1703,23 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         if value != self.mosaic_block_for(self.document.image.size):
             self.mosaic_fit.setChecked(False)
 
-    def toggle_eraser(self):
-        """The eraser button and E switch the eraser on, and back to the previous tool."""
+    def toggle_tool(self, mode, button):
+        """The eraser, text, pen and decoration buttons (E, T, P, D) switch their tool on, and back to the previous one."""
         if self.busy():
-            self.erase_button.setChecked(self.mode == "erase")
+            button.setChecked(self.mode == mode)
             return
-        if self.mode == "erase":
-            self.set_mode(self.mode_before_erase if self.mode_before_erase in ("mosaic", "blur", "fill", "text") else "mosaic")
+        if self.mode == mode:
+            back = self.mode_before.get(mode, "mosaic")
+            self.set_mode(back if back in self.mode_strengths and back != mode else "mosaic")
         else:
-            self.mode_before_erase = self.mode
-            self.set_mode("erase")
+            self.mode_before[mode] = self.mode
+            self.set_mode(mode)
+
+    def toggle_eraser(self):
+        self.toggle_tool("erase", self.erase_button)
 
     def toggle_text(self):
-        """The text button and T switch the text tool on, and back to the previous tool."""
-        if self.busy():
-            self.text_button.setChecked(self.mode == "text")
-            return
-        if self.mode == "text":
-            self.set_mode(self.mode_before_text if self.mode_before_text in ("mosaic", "blur", "fill", "erase") else "mosaic")
-        else:
-            self.mode_before_text = self.mode
-            self.set_mode("text")
+        self.toggle_tool("text", self.text_button)
 
     # --- text: placed, then moved, resized, rotated and rewritten through its box ----------------
 
@@ -1715,7 +1735,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         if self.document is not self.text_document:
             self.text_document = self.document
             self.text_selected = False
-        state = self.current_text_state() if self.mode == "text" and self.text_selected else None
+        state = self.current_text_state() if self.mode in ("text", "deco") and self.text_selected else None
+        if state is not None and isinstance(state.placement.style, DecoStyle) != (self.mode == "deco"):
+            state = None  # a text is not changed with the decoration tool, nor a decoration with the text tool
         if self.canvas.text_box is not state:
             self.canvas.text_box = state
             if self.canvas.text_drag is not None and state is None:
@@ -1750,6 +1772,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
     @writes_files
     def place_text(self, point):
         """Ask for a new text at ``point`` (its top left), then write it as one edit."""
+        if self.mode == "deco":
+            self.place_deco(point)
+            return
         document = self.document
         if document is None or self.busy() or self.canvas.stroke or self.mode != "text":
             return
@@ -1762,7 +1787,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
     def edit_text(self):
         """Rewrite the selected text (its top left stays where it is)."""
         state = self.current_text_state()
-        if state is None or self.busy() or self.canvas.stroke:
+        if state is None or self.busy() or self.canvas.stroke or isinstance(state.placement.style, DecoStyle):
             return
         from .text_tool import placement_at
         old = state.placement
@@ -1805,9 +1830,11 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.canvas.clear_text_preview()
             self.error(str(error))
             return
+        deco = isinstance((placement or old.placement).style, DecoStyle)
         if placement is not None and layer is None:
             self.canvas.clear_text_preview()
-            self.info(tr("文字が画像の外に出るため、その位置には置けません。") if old is not None else tr("入れる文字がありません。"))
+            self.info(tr("デコが画像の外に出るため、その位置には置けません。") if deco
+                      else tr("文字が画像の外に出るため、その位置には置けません。") if old is not None else tr("入れる文字がありません。"))
             return
         boxes = [old.box] if old is not None else []
         if layer is not None:
@@ -1817,7 +1844,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.autosave_timer.stop()
         self.finalizing = True
         self.canvas.ready = False
-        self.info(tr("文字を書き込み中…"))
+        self.info(tr("デコを置いています…") if deco else tr("文字を書き込み中…"))
         self.update_controls()
 
         def done(result):
@@ -1834,7 +1861,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             if changed or document.dirty:
                 self.after_edit()
                 if state is None:
-                    self.info(tr("文字を消しました。「元に戻す」で戻せます。"))
+                    self.info(tr("デコを消しました。「元に戻す」で戻せます。") if deco else tr("文字を消しました。「元に戻す」で戻せます。"))
             else:
                 self.prepare_effect()
                 self.update_controls()
@@ -1853,7 +1880,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         """Keyboard replacement for the former weaker/stronger buttons."""
         if self.busy() or self.mode == "erase" or isinstance(QApplication.focusWidget(), QLineEdit):
             return
-        self.strength.setValue(self.strength.value() + direction * (10 if self.mode == "fill" else 2))
+        self.strength.setValue(self.strength.value() + direction * (10 if self.mode in ("fill", "pen") else 2))
 
     def tool_changed(self, *args):
         self.brush_label.set_parts(tr("ブラシの直径"), "")
@@ -1867,6 +1894,14 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.strength_description.setText(tr("なぞった部分を元画像に戻します。読み込む前に保存した加工は戻せません。"))
         elif self.mode == "text":
             self.strength_description.setText(tr("画像をクリックして文字を入れます。入れた文字は、枠のドラッグで移動、角で拡大・縮小、上の丸で回転、ダブルクリックで書き直し、Deleteで削除できます。"))
+        elif self.mode == "deco":
+            self.strength_description.setText(self.drawing_hint())
+        elif self.mode == "pen":
+            self.strength_label.set_parts(tr("ペンの不透明度"), "")
+            self.strength_box.setSuffix("%")
+            self.strength_description.setText(self.drawing_hint())
+            self.strength.setAccessibleName(tr("ペンの不透明度"))
+            tip = tr("線の不透明度です。重なったところも濃くなりません。\n, で下げる / . で上げる（10%ずつ）")
         elif self.mode == "fill":
             self.strength_label.set_parts(tr("塗りつぶしの不透明度"), "")
             self.strength_box.setSuffix("%")
@@ -1881,22 +1916,29 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.strength.setAccessibleName(label)
             tip = ((tr("モザイクの1マスの大きさです。") if self.mode == "mosaic" else tr("ぼかしの半径です。"))
                    + tr("\n{BLUR_NOTE}\n, で弱く / . で強く（2pxずつ）").format(BLUR_NOTE=BLUR_NOTE))
-        if self.mode not in ("erase", "text"):
+        if self.mode not in ("erase", "text", "deco"):
             self.strength.setToolTip(tip)
             self.strength_label.setToolTip(tip)
         self.strength_description.setVisible(bool(self.strength_description.text()))
         self.canvas.tool = self.tool()
         self.canvas.shape = self.shape_combo.currentData()
-        for value, button in self.shape_buttons.items():
-            button.setChecked(value == self.canvas.shape)
-        self.shape_label.set_parts(tr("形"), self.shape_combo.currentText())
+        self.canvas.pen_style = self.pen_style
+        self.canvas.pen_opacity = self.strength.value() if self.mode == "pen" else 100
+        self.canvas.deco_style = self.deco_style
+        for value, action in self.shape_actions.items():
+            action.setChecked(value == self.canvas.shape)
+        self.shape_button.setIcon(icon(self.canvas.shape))
+        self.shape_button.setText(tr("形：{name}").format(name=self.shape_combo.currentText()) + "  ▾")
+        self.shape_button.setAccessibleName(tr("形：{name}").format(name=self.shape_combo.currentText()))
         if not self.canvas.space_down and self.canvas.pan_start is None and (
                 self.mode == "text" or self.canvas.cursor().shape() == Qt.CursorShape.IBeamCursor):
             self.canvas.setCursor(self.canvas.tool_cursor())
         self.inverse_action.setEnabled(not self.busy() and not self.saving and self.canvas.shape != "brush")
         self.shape_combo.setToolTip(SHAPE_TIPS[self.canvas.shape]
                                     + (tr("\n囲んだ範囲の外側に適用します。") if self.canvas.invert_selection and self.canvas.shape != "brush" else ""))
-        self.shape_label.setToolTip(self.shape_combo.toolTip())
+        self.shape_button.setToolTip(
+            tr("モザイク・ぼかし・塗りつぶし・消しゴムをかける形です。クリックで選びます。") + "\n" + self.shape_combo.toolTip()
+            if self.mode not in self.DRAWING_MODES else tr("ペン・テキスト・デコでは、形は使いません。"))
         key = (self.document, self.document.revision, self.tool().effect_key) if self.document else None
         if not self.canvas.stroke and (key != self.prepared_effect_key or self.canvas.effect is None):
             self.canvas.ready = False
@@ -1985,8 +2027,8 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         if self.closing or not self.workspace_active or not self.document or self.busy() or self.archive is not None:
             return
         key = (self.document, self.document.revision, self.tool().effect_key)
-        if self.mode == "text":
-            # Text is drawn when it is placed; there is no effect image to prepare.
+        if self.mode in self.DRAWING_MODES:
+            # Lines, text and decorations are drawn when they are made; there is no effect image to prepare.
             if self.effect_job:
                 self.effect_job.cancel.set()
                 self.effect_generation += 1
@@ -2171,6 +2213,42 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.prepare_effect()
 
         self.run_job(lambda cancel: document.redo() if redo else document.undo(), done, failed)
+
+    def history_to_start(self):
+        """「最初まで戻す」: undo every step at once, back to the image as it was opened.
+
+        「やり直す」 brings the steps back one by one. The history keeps the last 80 steps (fewer
+        for large images); when older ones were dropped, the image goes back as far as it can.
+        """
+        if not self.document or self.busy() or not self.document.undo_stack:
+            return
+        document = self.document
+        self.finalizing = True
+        self.info(tr("最初まで戻しています…"))
+        self.canvas.ready = False
+        self.update_controls()
+
+        def done(changed):
+            self.finalizing = False
+            if changed:
+                self.canvas.refresh()
+                self.after_edit()
+            else:
+                self.prepare_effect()
+                self.update_controls()
+            if document.revision != 0:
+                self.info(tr("履歴に残っている最初の状態まで戻しました（古い手順は履歴の上限で消えています）。"
+                             "元画像に戻すときは「加工・マスクを初期化」を使ってください。"))
+            else:
+                self.info(tr("開いたときの状態まで戻しました。「やり直す」で1つずつ進められます。"))
+
+        def failed(message):
+            self.finalizing = False
+            self.canvas.refresh()
+            self.error(message)
+            self.prepare_effect()
+
+        self.run_job(lambda cancel: document.undo_all(), done, failed)
 
     def ready_hint(self):
         """What drawing does under the current save settings, with the keys to continue."""

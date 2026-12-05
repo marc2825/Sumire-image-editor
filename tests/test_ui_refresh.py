@@ -125,17 +125,22 @@ def test_clicking_a_button_leaves_the_keys_on_the_image(qtbot, window):
     assert window.label_buttons["pending"].focusPolicy() == Qt.FocusPolicy.TabFocus
 
 
-def test_shape_buttons_follow_the_shape_choice(window):
-    window.shape_buttons["ellipse"].click()
+def test_the_shape_is_one_button_with_a_menu(window):
+    # The chosen shape is shown on one button beside the eraser; its menu has all five.
+    assert window.shape_button.menu() is window.shape_menu
+    assert list(window.shape_actions) == ["brush", "rectangle", "ellipse", "polygon", "lasso"]
+    window.shape_actions["ellipse"].trigger()
     assert window.shape_combo.currentData() == "ellipse" and window.canvas.shape == "ellipse"
-    assert window.shape_buttons["ellipse"].isChecked() and not window.shape_buttons["brush"].isChecked()
-    assert window.shape_label.text().endswith("楕円")
+    assert window.shape_actions["ellipse"].isChecked() and not window.shape_actions["brush"].isChecked()
+    assert "楕円" in window.shape_button.text() and "楕円" in window.shape_button.accessibleName()
     window.shape_combo.setCurrentIndex(window.shape_combo.findData("lasso"))
-    assert window.shape_buttons["lasso"].isChecked()
-    window.set_mode("text")
-    assert window.shape_row.isHidden() and window.expansion_row.isHidden()
+    assert window.shape_actions["lasso"].isChecked() and "投げ縄" in window.shape_button.text()
+    # The pen, text and decorations use no shape: the button stays in place, turned off.
+    for mode in ("pen", "text", "deco"):
+        window.set_mode(mode)
+        assert not window.shape_button.isEnabled() and window.expansion_row.isHidden() and window.brush.isHidden()
     window.set_mode("mosaic")
-    assert not window.shape_row.isHidden() and window.shape_combo.isHidden()
+    assert window.shape_button.isEnabled() and not window.shape_row.isHidden() and window.shape_combo.isHidden()
 
 
 def test_actions_are_shown_only_where_they_can_do_something(qtbot, window):

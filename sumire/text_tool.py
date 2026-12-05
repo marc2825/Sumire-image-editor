@@ -5,6 +5,9 @@ replaces the pixels under its box as one undoable edit and remembers those pixel
 so a later move, rotation, resize or rewrite takes the old text out and writes the new one as one
 more edit. The pixels always hold the text, so saving and switching images need nothing special;
 Undo goes back to the previous placement. The text also counts as an edited area (the mask).
+
+A decoration (``decorations.DecoStyle``) is placed the same way: its placement has no text and its
+block is the square the shape is drawn in.
 """
 from __future__ import annotations
 
@@ -19,6 +22,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QPushButton, QSpinBox, QVBoxLayout,
 )
 
+from .decorations import DecoStyle, draw_decoration, glow_reach
 from .i18n import tr
 from .icons import swatch
 from .imaging import Document, ImageProblem
@@ -70,13 +74,21 @@ def text_font(style: TextStyle) -> QFont:
     return font
 
 
-def margin(style: TextStyle) -> int:
-    """Room around the block for glyphs that reach past their advance (italic ends, accents)."""
+def margin(style: TextStyle | DecoStyle) -> int:
+    """Room around the block for glyphs that reach past their advance (italic ends, accents) or a glow."""
+    if isinstance(style, DecoStyle):
+        return math.ceil(glow_reach(style)) + 2
     return math.ceil(max(MIN_SIZE, min(MAX_SIZE, style.size)) * 0.25) + 2
 
 
-def block_size(text: str, style: TextStyle) -> tuple[float, float]:
-    """Width (the longest line) and height (the lines) of the text block, in image pixels."""
+def block_size(text: str, style: TextStyle | DecoStyle) -> tuple[float, float]:
+    """Width (the longest line) and height (the lines) of the text block, in image pixels.
+
+    A decoration's block is the square its shape is drawn in.
+    """
+    if isinstance(style, DecoStyle):
+        side = max(MIN_SIZE, min(MAX_SIZE, style.size))
+        return float(side), float(side)
     metrics = QFontMetricsF(text_font(style))
     lines = text.split("\n")
     return max(metrics.horizontalAdvance(line) for line in lines), metrics.lineSpacing() * len(lines)
@@ -85,7 +97,7 @@ def block_size(text: str, style: TextStyle) -> tuple[float, float]:
 @dataclass(frozen=True)
 class TextPlacement:
     text: str
-    style: TextStyle
+    style: TextStyle | DecoStyle
     center: tuple[float, float]
     angle: float = 0.0  # degrees, clockwise on the screen
 
@@ -113,7 +125,7 @@ class TextPlacement:
         return inverse.map(point)
 
 
-def placement_at(text: str, style: TextStyle, top_left: tuple[float, float], angle: float = 0.0) -> TextPlacement:
+def placement_at(text: str, style: TextStyle | DecoStyle, top_left: tuple[float, float], angle: float = 0.0) -> TextPlacement:
     """The placement whose block has its top left corner at ``top_left`` (so new text grows right and down)."""
     width, height = block_size(text, style)
     radians = math.radians(angle)
@@ -130,7 +142,8 @@ def render_placed(placement: TextPlacement, bounds: tuple[int, int] | None = Non
     the image. ``resolution`` below 1 draws a smaller image for previews at the screen's scale.
     None when nothing of it is inside.
     """
-    if not placement.text.strip():
+    deco = isinstance(placement.style, DecoStyle)
+    if not deco and not placement.text.strip():
         return None
     room = margin(placement.style)
     width, height = placement.size()
@@ -144,17 +157,22 @@ def render_placed(placement: TextPlacement, bounds: tuple[int, int] | None = Non
     right, bottom = math.ceil(rect.right()), math.ceil(rect.bottom())
     pixels_x, pixels_y = max(1, math.ceil((right - left) * resolution)), max(1, math.ceil((bottom - top) * resolution))
     if pixels_x * pixels_y > MAX_LAYER_PIXELS:
-        raise ImageProblem(tr("文字が大きすぎます。文字の大きさか文字数を減らしてください。"))
+        raise ImageProblem(tr("デコが大きすぎます。大きさを小さくしてください。") if deco
+                           else tr("文字が大きすぎます。文字の大きさか文字数を減らしてください。"))
     image = QImage(pixels_x, pixels_y, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
-    font = text_font(placement.style)
-    metrics = QFontMetricsF(font)
     painter = QPainter(image)
     painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing
                            | QPainter.RenderHint.SmoothPixmapTransform)
     painter.scale(resolution, resolution)
     painter.translate(-left, -top)
     painter.setTransform(transform, True)
+    if isinstance(placement.style, DecoStyle):
+        draw_decoration(painter, placement.style)
+        painter.end()
+        return image, QRectF(left, top, right - left, bottom - top)
+    font = text_font(placement.style)
+    metrics = QFontMetricsF(font)
     painter.setFont(font)
     painter.setPen(QColor(placement.style.color))
     for number, line in enumerate(placement.text.split("\n")):

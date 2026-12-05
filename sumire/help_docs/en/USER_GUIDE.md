@@ -29,9 +29,10 @@ If saving fails, your edits stay. Check the reason shown and save again.
 
 ## 3. Hide
 
-Choose Mosaic, Blur or Fill in the right panel and trace over what you want to hide. Besides the brush, you can use a rectangle, ellipse, polygon or lasso.
+Choose Mosaic, Blur or Fill in the right panel and trace over what you want to hide. Besides the brush, you can use a rectangle, ellipse, polygon or lasso. To choose the shape, press “Shape: Brush ▾” to the right of the Eraser.
 
 - Ctrl+Z / Ctrl+Y: undo / redo
+- Back to the start (in the bar above the image, left of Undo): goes back to how the image was when opened, in one step. Redo steps forward one at a time.
 - Eraser (E): returns traced areas to the original. Press it again to go back to your tool.
 - Compare: hold “Compare” below the image, or Tab, to see the original.
 - Mask: tints the edited areas (the tint is not saved).
@@ -42,6 +43,10 @@ Choose Mosaic, Blur or Fill in the right panel and trace over what you want to h
 To add text, choose “Text” (T) and click the image. In the window that opens, choose the text, font, size, colour and bold, and see the result on the image. The point you click becomes the top left of the text.
 
 The text gets a box: drag inside it to move, a corner to resize, the circle above to rotate; double-click to rewrite and press Delete to remove. Undo goes back one step each time.
+
+To draw by hand, choose “Pen” (P) and drag over the image. Choose the colour, width, line style (Crisp, Soft, Tapered), stabiliser and opacity in the right panel.
+
+To put stars, hearts, notes, snowflakes, dog paw prints and more, choose “Deco” (D) and click the image. Choose the shape (26 kinds), colour, size and glow in the right panel before putting one. Like text, a decoration you put can be moved, resized, rotated and removed with its box.
 
 ## 4. Next image
 

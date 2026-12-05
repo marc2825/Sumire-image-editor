@@ -23,6 +23,8 @@ from .imaging import ImageProblem, load_image
 from .labels import MAX_TAGS, REVIEW_LABELS, ReviewLabels, clean_tags, record_folder
 from .shortcuts import QUICK_TAG_COMMANDS
 from .text_tool import TextStyle
+from .pen import PenStyle
+from .decorations import DecoStyle
 from .library import COMPACT_GRID, LIST_ICON, LibraryDelegate, LibraryFilter, LibraryModel, LibraryView
 from .monitor import FolderMonitor
 from .organize import sequence_stems
@@ -335,6 +337,13 @@ class Workbench:
         menu.clear()
         menu.setToolTipsVisible(True)
         menu.addMenu(self.label_menu)
+        menu.addSeparator()
+        from .folder_features import file_manager
+        paths = self.selected_or_current()
+        reveal = menu.addAction(tr("ZIPの場所を{app}で表示").format(app=file_manager()) if self.archive is not None
+                                else tr("{app}で表示").format(app=file_manager()), self.reveal_selected)
+        reveal.setToolTip(tr("画像のある場所を開き、その画像を選んだ状態にします。"))
+        reveal.setEnabled(self.archive is not None or bool(paths) and isinstance(paths[0], Path) and not self.is_clipboard_path(paths[0]))
         menu.addSeparator()
         if self.archive is not None:
             # A ZIP is read only: what it offers is choosing, looking and taking images out.
@@ -1319,6 +1328,8 @@ class Workbench:
             "inverse_selection": self.inverse_action.isChecked(),
             "navigator": self.navigator_action.isChecked(),
             "text": self.text_style.to_settings(),
+            "pen": self.pen_style.to_settings(),
+            "deco": self.deco_style.to_settings(),
             # A panel folded only because the window was narrow is still one the user shows.
             "mosaic_fit": self.mosaic_fit.isChecked(),
             "show_library": not self.library_panel.isHidden() or "library" in self.auto_folded,
@@ -1402,6 +1413,12 @@ class Workbench:
             self.mosaic_fit.setChecked(data["mosaic_fit"])
         if "text" in data:
             self.text_style = TextStyle.from_settings(data["text"])
+        if "pen" in data:
+            self.set_pen_style(**PenStyle.from_settings(data["pen"]).to_settings())
+        if "deco" in data:
+            self.deco_style = DecoStyle.from_settings(data["deco"])
+            self.canvas.deco_style = self.deco_style
+            self.show_deco_style()
         color = data.get("color", "#000000")
         if isinstance(color, str) and len(color) == 7 and color.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in color[1:]):
             self.color = color

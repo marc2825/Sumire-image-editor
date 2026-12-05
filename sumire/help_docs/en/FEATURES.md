@@ -12,6 +12,7 @@ If you are new, start with [Getting started](USER_GUIDE.md).
 | View the images in a ZIP | “File → Open ZIP…” or drag and drop (not extracted, read only; “Export from ZIP…” takes chosen images out) |
 | Work on several things at once | Tabs. They are restored at the next start. Double-click a tab to rename it |
 | Open or create folders inside | The folder bar above the list |
+| Open in Explorer | Right-click the folder bar (a folder name or the current place), a tab, or an image in the list (for an image, the folder opens with that file selected) |
 | Move images to another folder | Drag them onto a folder in the bar, or right-click → “Move to folder” |
 | Cut, copy and paste image files | Ctrl+X, Ctrl+C, Ctrl+V in the list, or right-click (works with Explorer too) |
 | Search and sort | The search box (file names, notes and tags), the filter button (order, labels, tags, list / grid and thumbnail size), dragging in the list, typing a number into “4 / 111” above the image |
@@ -30,7 +31,9 @@ If you are new, start with [Getting started](USER_GUIDE.md).
 | Size the mosaic to the image | “1/100 of long side” under the mosaic strength. Sets each block to 1/100 of the longer side (rounded up), again for every image while on |
 | Hide the same place on other images | “Copy the processed area to other images…” in “⋯” or the right-click menu. Processes the same place on the selected images (or the other images in the list) and saves them |
 | Add text | Choose “Text” (T) in the right panel and click the image. Font, size, colour and bold can be chosen. Afterwards, move, rotate and resize it with its box, and double-click to rewrite |
-| Undo edits | Undo / Redo, the Eraser, “Reset edits and mask” |
+| Draw by hand | “Pen” (P) in the right panel. Colour, width, line style (Crisp, Soft, Tapered), stabiliser and opacity can be chosen |
+| Put stars, hearts, notes and more | Choose “Deco” (D) in the right panel and click the image. 26 shapes, colour, size and glow can be chosen. Afterwards, move, rotate, resize and remove it with its box |
+| Undo edits | Undo / Redo, “Back to the start” (back to how it was when opened, in one step), the Eraser, “Reset edits and mask” |
 | See what was edited | “Mask” below the image. It can also be saved as a black-and-white PNG (“⋯ → More”) |
 | Compare with the original | Hold “Compare” below the image, or hold Tab |
 | Pick a colour / draw a straight line | Alt+click for the eyedropper, Shift+click for a straight line |

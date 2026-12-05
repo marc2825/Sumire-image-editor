@@ -453,6 +453,13 @@ class Document:
         self.undo_stack.append(patch)
         return True
 
+    def undo_all(self) -> bool:
+        """Undo every step still in the history at once; each can be redone again, one by one."""
+        changed = False
+        while self.undo_stack:
+            changed = self.undo() or changed
+        return changed
+
     def reset_edits(self) -> bool:
         """Restore the held original and clear the mask as one undoable edit."""
         if self.geometry_edited or self.original.size != self.initial_original.size:

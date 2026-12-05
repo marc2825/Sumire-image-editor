@@ -210,6 +210,21 @@ QPushButton#segment:hover, QToolButton#segment:hover { color: $text; background:
 QPushButton#segment:checked, QToolButton#segment:checked { background: $accent_soft; color: $accent; font-weight: 700; }
 QPushButton#segment:disabled, QToolButton#segment:disabled { color: $text_disabled; background: transparent; }
 QPushButton#segment:focus, QToolButton#segment:focus { border: 2px solid $accent; padding: 4px 2px; }
+/* The shape the area tools use: one button with the chosen shape, a menu of the others. */
+QToolButton#shapeChoice { background: $field; border: 1px solid $line_strong; border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+QToolButton#shapeChoice:hover { background: $control_hover; border-color: $line_hover; }
+QToolButton#shapeChoice:disabled { color: $text_disabled; background: transparent; border-color: $line; }
+QToolButton#shapeChoice:focus { border: 2px solid $accent; padding: 3px 7px; }
+/* デコ: the shapes as a grid, and quick colours beside the colour button. */
+QToolButton#decoShape { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px; }
+QToolButton#decoShape:hover { background: $control; border-color: $control; }
+QToolButton#decoShape:checked { background: $accent_soft; border-color: $accent_line; }
+QToolButton#decoShape:focus { border: 2px solid $accent; padding: 1px; }
+QToolButton#colorChoice { padding: 4px 8px; font-size: 12px; }
+QToolButton#colorChoice:focus { padding: 3px 7px; }
+QToolButton#colorChip { background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 2px; }
+QToolButton#colorChip:hover { background: $control; border-color: $control; }
+QToolButton#colorChip:focus { border: 2px solid $accent; padding: 1px; }
 QPushButton#toggle { text-align: center; padding: 6px 10px; }
 QPushButton#toggle:checked { background: $accent_soft; border-color: $accent_line; color: $accent; font-weight: 700; }
 QPushButton#toggle:focus { border: 2px solid $accent; padding: 5px 9px; }

@@ -37,6 +37,8 @@ COMMANDS = {
     "undo_organize": (tr("直前の整理操作を戻す"), ("Ctrl+Alt+Z",)),
     "eraser": (tr("消しゴムの切り替え（キャンバス上）"), ("E",)),
     "text": (tr("テキストの切り替え（キャンバス上）"), ("T",)),
+    "pen": (tr("ペンの切り替え（キャンバス上）"), ("P",)),
+    "deco": (tr("デコの切り替え（キャンバス上）"), ("D",)),
     "mask": (tr("加工マスクの表示（キャンバス上）"), ("M",)),
     "compare": (tr("元画像と比較（押している間）"), ("Tab",)),
     "pan": (tr("表示位置を動かす（押しながらドラッグ）"), ("Space",)),
@@ -57,7 +59,7 @@ COMMANDS = {
     "toggle_library": (tr("一覧の表示・非表示"), ("Ctrl+B",)),
     "toggle_tools": (tr("道具の表示・非表示"), ("Ctrl+Shift+B",)),
 }
-CANVAS_COMMANDS = {"eraser", "text", "mask", "pan", "cancel_stroke"}
+CANVAS_COMMANDS = {"eraser", "text", "pen", "deco", "mask", "pan", "cancel_stroke"}
 HOST_COMMANDS = {"new_tab", "close_tab", "next_tab", "previous_tab"}
 QUICK_TAG_COMMANDS = tuple(f"quick_tag_{number}" for number in range(1, 7))
 PORTABLE = QKeySequence.SequenceFormat.PortableText
@@ -101,7 +103,7 @@ def load_bindings(preferences):
             # Preserve valid assignments made before these commands existed.
             # Their new defaults yield to an explicit older assignment.
             for name in ("copy_image", "cut_files", "paste_image", "fullscreen", "text", *QUICK_TAG_COMMANDS,
-                         "toggle_library", "toggle_tools"):
+                         "toggle_library", "toggle_tools", "pen", "deco"):
                 if name not in raw:
                     assigned = {key for other, keys in bindings.items() if other != name for key in keys}
                     bindings[name] = [key for key in bindings[name] if key not in assigned]

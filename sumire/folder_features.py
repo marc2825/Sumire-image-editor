@@ -8,10 +8,15 @@ from __future__ import annotations
 from .i18n import tr
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QAbstractItemView, QDialog, QHBoxLayout, QInputDialog, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import (
+    QAbstractItemView, QDialog, QHBoxLayout, QInputDialog, QListWidget, QListWidgetItem, QMenu, QVBoxLayout, QWidget,
+)
 
 from .export import Cancelled, check_cancel
 from .folders import create_folder, folder_images, label_folders, move_image, move_images, subfolders
@@ -22,6 +27,33 @@ from .ui import ElidedLabel, tool_button
 from .archive_features import writes_files
 
 FOLDER_ROLE = Qt.ItemDataRole.UserRole
+
+
+def file_manager() -> str:
+    """The name of the system's file manager, for menu items."""
+    if sys.platform == "win32":
+        return tr("エクスプローラー")
+    if sys.platform == "darwin":
+        return "Finder"
+    return tr("ファイルマネージャー")
+
+
+def reveal(path) -> bool:
+    """Show ``path`` in the file manager: a folder opened, a file selected in its folder."""
+    path = Path(path)
+    try:
+        if path.is_file():
+            if sys.platform == "win32":
+                # explorer reads its own command line: /select, then the quoted path (no quotes in Windows names).
+                subprocess.Popen(f'explorer /select,"{path}"')
+                return True
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", "-R", str(path)])
+                return True
+            path = path.parent
+        return path.is_dir() and QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+    except OSError:
+        return False
 
 
 class FolderList(QListWidget):
@@ -94,6 +126,9 @@ class FolderFeatures:
         row.addWidget(self.folder_up_button)
         self.folder_path_label = ElidedLabel("", Qt.TextElideMode.ElideLeft)
         self.folder_path_label.setObjectName("muted")
+        self.folder_path_label.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.folder_path_label.customContextMenuRequested.connect(
+            lambda position: self.show_folder_menu(self.folder_path_label.mapToGlobal(position)))
         row.addWidget(self.folder_path_label, 1)
         self.reload_folder_button = tool_button("reload", tr("フォルダーを再読み込み · Ctrl+R"), lambda: self.reload_action.trigger())
         self.reload_folder_button.setAccessibleName(tr("フォルダーを再読み込み"))
@@ -104,9 +139,63 @@ class FolderFeatures:
         self.folder_list = FolderList()
         self.folder_list.folderOpened.connect(self.folder_row_opened)
         self.folder_list.imagesDropped.connect(lambda raws, folder: self.move_to_folder([Path(raw) for raw in raws], Path(folder)))
+        self.folder_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.folder_list.customContextMenuRequested.connect(self.folder_row_menu)
         column.addWidget(self.folder_list)
         self.folder_bar.hide()
         layout.addWidget(self.folder_bar)
+
+    # --- showing folders in the file manager (right-click) --------------------------------------------
+
+    def reveal_path(self, path):
+        if not reveal(path):
+            self.error(tr("{app}で開けませんでした。移動・削除されていないか確認してください。").format(app=file_manager()))
+
+    def add_reveal_actions(self, menu):
+        """「エクスプローラーで開く」 for the folder this tab shows; in a ZIP tab, the ZIP's place."""
+        app = file_manager()
+        if self.archive is not None:
+            return menu.addAction(tr("ZIPの場所を{app}で表示").format(app=app), lambda: self.reveal_path(self.archive.path))
+        folder = self.browsed_folder()
+        if folder is not None:
+            return menu.addAction(tr("このフォルダーを{app}で開く").format(app=app), lambda: self.reveal_path(folder))
+        document = self.document
+        action = menu.addAction(tr("画像のあるフォルダーを{app}で開く").format(app=app),
+                                lambda: self.reveal_path(document.path) if document is not None else None)
+        action.setEnabled(document is not None and isinstance(document.path, Path) and document.path.is_file()
+                          and not self.is_clipboard_path(document.path))
+        return action
+
+    def popup_menu(self, menu, global_position):
+        menu.exec(global_position)
+
+    def show_folder_menu(self, global_position):
+        menu = QMenu(self)
+        self.add_reveal_actions(menu)
+        self.popup_menu(menu, global_position)
+
+    def folder_row_menu(self, position):
+        """Right-click on a folder row: open it here, or in the file manager."""
+        item = self.folder_list.itemAt(position)
+        if item is None:
+            return
+        raw = item.data(FOLDER_ROLE)
+        menu = QMenu(self)
+        menu.addAction(tr("開く"), lambda: self.folder_row_opened(raw)).setEnabled(self.folder_list.isEnabled())
+        if self.archive is not None:
+            menu.addAction(tr("ZIPの場所を{app}で表示").format(app=file_manager()), lambda: self.reveal_path(self.archive.path))
+        else:
+            menu.addAction(tr("{app}で開く").format(app=file_manager()), lambda: self.reveal_path(Path(raw)))
+        self.popup_menu(menu, self.folder_list.viewport().mapToGlobal(position))
+
+    def reveal_selected(self):
+        """The selected (or shown) image, selected in its folder in the file manager."""
+        if self.archive is not None:
+            self.reveal_path(self.archive.path)
+            return
+        paths = self.selected_or_current()
+        if paths:
+            self.reveal_path(paths[0])
 
     def browsed_folder(self):
         """The folder shown in this tab, when the tab shows exactly one folder."""

@@ -10,13 +10,14 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog
 
 from sumire.archive import ArchiveEntry
 from sumire.compare import ComparisonDialog
 from sumire.labels import ReviewLabels
+from sumire.pen import PenStyle, stroke_of
 from sumire.window import Window
 
 
@@ -169,7 +170,8 @@ def test_writing_is_refused_in_a_zip(qtbot, opened, zipped, tmp_path, monkeypatc
     for widget in (opened.manual_save, opened.metadata_button, opened.rename_button, opened.crop_tool, opened.reset_edits_button,
                    opened.workflow_actions["delete_selected"], opened.workflow_actions["save_as"], opened.new_folder_button,
                    opened.workflow_actions["convert_selected"], opened.workflow_actions["collage"], opened.share_button,
-                   opened.erase_button, opened.text_button):
+                   opened.erase_button, opened.text_button, opened.pen_button, opened.deco_button, opened.shape_button,
+                   opened.pen_width, opened.deco_shapes):
         assert not widget.isEnabled(), widget
     assert opened.canvas.locked and opened.save_next_button.text() == "次へ"
     assert opened.tools_scroll.isHidden() and not opened.read_only_note.isHidden()  # a note instead of the tools
@@ -180,11 +182,15 @@ def test_writing_is_refused_in_a_zip(qtbot, opened, zipped, tmp_path, monkeypatc
                     lambda: opened.move_to_folders({entry: tmp_path}), opened.save_as, lambda: opened.transform_image(rotation=90),
                     lambda: opened.number_images([entry]), lambda: opened.convert_images([entry], "convert"),
                     opened.make_collage, lambda: opened.create_subfolder(), opened.analyze_duplicates, opened.start_batch,
-                    opened.save_project, opened.reset_edits, opened.export_labels):
+                    opened.save_project, opened.reset_edits, opened.export_labels,
+                    lambda: opened.finish_pen(stroke_of([(1, 1), (9, 9)], PenStyle())), lambda: opened.place_deco(QPointF(5, 5))):
         assert attempt() is None
         assert "読み取り専用" in opened.status.text()
     QTest.mouseClick(opened.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, opened.canvas.rect().center())
     QTest.keyClick(opened.canvas, Qt.Key.Key_E)  # tool keys do nothing harmful either
+    for key in (Qt.Key.Key_P, Qt.Key.Key_D):
+        QTest.keyClick(opened.canvas, key)
+        QTest.mouseClick(opened.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, opened.canvas.rect().center())
     QTest.keyClick(opened.canvas, Qt.Key.Key_Return)
     idle(qtbot, opened)
     assert not opened.document.dirty and opened.document.edit_mask.getbbox() is None

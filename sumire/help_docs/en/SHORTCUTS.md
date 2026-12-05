@@ -21,13 +21,15 @@ These are the default keys. Change them in “Settings (gear) → Shortcuts” a
 | Undo the last organising step | Ctrl+Alt+Z |
 | Toggle the eraser | E |
 | Toggle the text tool | T |
+| Toggle the pen | P |
+| Toggle decorations | D |
 | Show the mask | M |
 | Compare with the original | Tab (while held) |
 | Zoom in / out | Wheel / + / −. You can also type a number into the zoom box below the image and press Enter |
 | Move the view | Space + drag / drag with the middle button |
 | Fit / actual size | F / Ctrl+1 |
-| Smaller / larger brush | [ / ] |
-| Weaker / stronger | , / . |
+| Smaller / larger brush (pen width, decoration size) | [ / ] |
+| Weaker / stronger (pen opacity) | , / . |
 | Cancel while tracing | Esc |
 | Help | F1 |
 | Copy (image files in the list, otherwise the result) | Ctrl+C |
@@ -42,12 +44,13 @@ These are the default keys. Change them in “Settings (gear) → Shortcuts” a
 | Command | Key |
 | --- | --- |
 | Eyedropper | Alt+click |
-| Straight line from the last brush position | Shift+click |
+| Straight line from the last brush position (with the pen, the end of the last line) | Shift+click |
 | Add a polygon point / finish | Click / Enter or double-click |
 | Remove the last point / cancel | Backspace / Esc |
 | Confirm / cancel a name | Enter / Esc |
 | Rewrite / remove a text | Double-click its box / Delete |
-| Rotate a text in 15° steps | Shift + drag the rotation circle |
+| Rotate a text or decoration in 15° steps | Shift + drag the rotation circle |
+| Remove a decoration | Delete |
 
 “Undo” only undoes edits to the image. Labels, tags, order, names, notes and folder moves are undone with “Undo the last organising step”.
 

@@ -231,8 +231,8 @@ class AppFeatures:
     def save_preset(self):
         if self.busy() or self.saving:
             return
-        if self.mode == "text":
-            self.error(tr("テキストは編集プリセットに登録できません。ほかのツールを選んでから登録してください。"))
+        if self.mode in ("text", "pen", "deco"):
+            self.error(tr("ペン・テキスト・デコは編集プリセットに登録できません。ほかのツールを選んでから登録してください。"))
             return
         name, accepted = QInputDialog.getText(self, tr("編集プリセットを登録"), tr("名前（60文字以内）"), text=self.preset_combo.currentData() or "")
         name = name.strip()

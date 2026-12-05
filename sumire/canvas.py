@@ -75,6 +75,9 @@ class Canvas(QWidget):
     textEditRequested = Signal()
     textDeleteRequested = Signal()
     textDeselected = Signal()
+    penToolRequested = Signal()
+    decoToolRequested = Signal()
+    penFinished = Signal(object)  # the finished pen.Stroke; the window writes it, then calls clear_pen
     maskToggleRequested = Signal()
     colorPicked = Signal(str)
 
@@ -115,6 +118,18 @@ class Canvas(QWidget):
         # The text that can be edited (a TextState): its box and handles are drawn and dragged.
         self.text_box = None
         self.text_drag: dict | None = None
+        # The pen: its style and opacity (set by the window), the line being drawn and its preview,
+        # drawn opaque at the screen's resolution and shown see-through (``pen_view``: the zoom and
+        # position it was drawn for).
+        self.pen_style = None
+        self.pen_opacity = 100
+        self.pen_stroke = None
+        self.pen_line = None  # the line shown in the preview: being drawn, or waiting to be written
+        self.pen_preview: QImage | None = None
+        self.pen_view = None
+        self.last_pen_point = None
+        # The decoration a click puts down, shown faintly under the pointer.
+        self.deco_style = None
         self.space_down = False
         self.pan_key = None
         self.bindings = defaults()
@@ -137,6 +152,9 @@ class Canvas(QWidget):
         self.text_under = None
         self.text_box = None
         self.text_drag = None
+        self.pen_stroke = self.pen_line = None
+        self.pen_preview = None
+        self.last_pen_point = None
         self.effect = None
         self.ready = False
         self.compare = False
@@ -305,8 +323,61 @@ class Canvas(QWidget):
         self.text_under = None
         self.update()
 
+    # --- the pen: the line being drawn ---------------------------------------------------------------
+
+    def start_pen(self, point: QPointF, straight: bool):
+        from .pen import Stroke as PenStroke
+        self.pen_stroke = self.pen_line = PenStroke(self.pen_style)
+        self.pen_preview = None
+        if straight and self.last_pen_point is not None:
+            self.pen_stroke.add(*self.last_pen_point)  # Shift: a straight line from where the last one ended
+        self.add_pen_point(point)
+        self.strokeStarted.emit()
+
+    def add_pen_point(self, point: QPointF):
+        reach = self.pen_stroke.width()
+        x = max(-reach, min(self.image.width() + reach, point.x()))
+        y = max(-reach, min(self.image.height() + reach, point.y()))
+        self.paint_pen(self.pen_stroke.add(x, y))
+        self.update()
+
+    def paint_pen(self, start: int):
+        """Draw the line from point ``start`` on into the preview (all of it when the view changed)."""
+        line = self.pen_line
+        if line is None:
+            return
+        ratio = max(1.0, self.devicePixelRatioF())
+        size = QSize(max(1, round(self.width() * ratio)), max(1, round(self.height() * ratio)))
+        view = (self.scale, QPointF(self.offset), size)
+        if self.pen_preview is None or self.pen_view != view:
+            self.pen_preview = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
+            self.pen_preview.setDevicePixelRatio(ratio)
+            self.pen_preview.fill(Qt.GlobalColor.transparent)
+            self.pen_view = view
+            start = 0
+        painter = QPainter(self.pen_preview)
+        painter.translate(self.offset)
+        painter.scale(self.scale, self.scale)
+        line.paint(painter, QColor(line.style.color), start)
+        painter.end()
+
+    def finish_pen(self):
+        stroke, self.pen_stroke = self.pen_stroke, None
+        stroke.finish()
+        self.pen_preview = None  # drawn again whole: a finished line is thin at both ends
+        self.paint_pen(0)
+        self.update()
+        self.last_pen_point = stroke.last
+        self.penFinished.emit(stroke)
+
+    def clear_pen(self):
+        """The line was written into the image (or dropped): its preview goes."""
+        self.pen_line = None
+        self.pen_preview = None
+        self.update()
+
     def paint_text_box(self, painter: QPainter):
-        if self.text_box is None or self.tool.mode != "text":
+        if self.text_box is None or self.tool.mode not in ("text", "deco"):
             return
         dragged = self.text_drag.get("placement") if self.text_drag is not None else None
         corners, top, rotate = self.text_handles(dragged or self.text_box.placement)
@@ -328,6 +399,20 @@ class Canvas(QWidget):
     def tool_cursor(self):
         return Qt.CursorShape.IBeamCursor if self.tool.mode == "text" else Qt.CursorShape.CrossCursor
 
+    def paint_deco_ghost(self, painter: QPainter):
+        """The decoration a click would put down, faint under the pointer."""
+        from .decorations import shape_path
+        if self.cursor_point is None or self.deco_style is None:
+            return
+        size = self.deco_style.size * self.scale
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.translate(self.cursor_point - QPointF(size / 2, size / 2))
+        painter.scale(size / 100, size / 100)
+        painter.setOpacity(0.5)
+        painter.fillPath(shape_path(self.deco_style.shape), QColor(self.deco_style.color))
+        painter.restore()
+
     def to_image(self, position: QPointF) -> QPointF:
         return (position - self.offset) / self.scale
 
@@ -344,7 +429,7 @@ class Canvas(QWidget):
         self.update()
 
     def zoom(self, factor: float, anchor: QPointF | None = None):
-        if not self.document or self.stroke:
+        if not self.document or self.stroke or self.pen_stroke:
             return
         anchor = anchor or QPointF(self.width() / 2, self.height() / 2)
         point = self.to_image(anchor)
@@ -390,6 +475,12 @@ class Canvas(QWidget):
                 preview, target = self.text_preview
                 painter.drawImage(target, preview)
         painter.restore()
+        if self.pen_line is not None and not self.compare:
+            self.paint_pen(len(self.pen_line.line))  # drawn again only if the view moved meanwhile
+            painter.save()
+            painter.setOpacity(max(0.02, min(1.0, self.pen_opacity / 100)))
+            painter.drawImage(QPointF(), self.pen_preview)
+            painter.restore()
         if not self.compare:
             self.paint_text_box(painter)
         if self.flash_points:
@@ -422,7 +513,21 @@ class Canvas(QWidget):
                 painter.drawEllipse(rect)
             else:
                 painter.drawRect(rect)
-        elif self.cursor_point and self.shape == "brush" and self.tool.mode != "text" and not self.compare and not self.space_down:
+        elif (self.cursor_point and self.tool.mode == "pen" and self.pen_style is not None and not self.compare
+              and not self.space_down and (self.pen_stroke is not None or not self.locked)):
+            radius = max(1.5, self.pen_style.width / 2 * self.scale)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(QColor(0, 0, 0, 160), 3))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawEllipse(self.cursor_point, radius, radius)
+            painter.setPen(QPen(QColor(self.pen_style.color), 1.4))
+            painter.drawEllipse(self.cursor_point, radius, radius)
+        elif (self.cursor_point and self.tool.mode == "deco" and self.deco_style is not None and not self.compare
+              and not self.space_down and not self.locked and self.text_drag is None
+              and (self.text_box is None or self.text_hit(self.cursor_point) is None)):
+            self.paint_deco_ghost(painter)
+        elif (self.cursor_point and self.shape == "brush" and self.tool.mode not in ("text", "pen", "deco")
+              and not self.compare and not self.space_down):
             radius = (self.tool.diameter / 2 + self.tool.expansion) * self.scale
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(QColor(0, 0, 0, 180), 3))
@@ -453,18 +558,26 @@ class Canvas(QWidget):
             r, g, b, _ = cast(tuple[int, int, int, int], self.document.image.getpixel((int(point.x()), int(point.y()))))
             self.colorPicked.emit(f"#{r:02x}{g:02x}{b:02x}")
             return
-        if self.tool.mode == "text":
+        if self.tool.mode == "pen":
+            if (event.button() == Qt.MouseButton.LeftButton and not self.locked and not self.compare and not self.stroke
+                    and self.pen_stroke is None and self.pen_style is not None and self.in_image(point)):
+                self.start_pen(point, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+            return
+        if self.tool.mode in ("text", "deco"):
             if event.button() != Qt.MouseButton.LeftButton or self.locked or self.compare or self.stroke:
                 return
             if self.text_box is not None:
                 hit = self.text_hit(pos)
                 if hit is not None:
                     self.start_text_drag(hit, point)
-                else:  # a click beside the text finishes editing it; the next click adds a new text
-                    self.text_box = None
-                    self.textDeselected.emit()
-                    self.update()
-                return
+                    return
+                # A click beside the box finishes editing it. The next click adds a new text; a
+                # decoration is put down at once (to stamp several in a row).
+                self.text_box = None
+                self.textDeselected.emit()
+                self.update()
+                if self.tool.mode == "text":
+                    return
             if self.in_image(point):
                 self.textRequested.emit(point)
             return
@@ -495,9 +608,11 @@ class Canvas(QWidget):
             self.offset += pos - self.pan_start
             self.pan_start = pos
             self.fitted = False
+        elif self.pen_stroke is not None:
+            self.add_pen_point(self.to_image(pos))
         elif self.text_drag is not None:
             self.drag_text(self.to_image(pos), bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
-        elif self.tool.mode == "text" and self.text_box is not None and not self.space_down:
+        elif self.tool.mode in ("text", "deco") and self.text_box is not None and not self.space_down:
             hit = self.text_hit(pos)
             self.setCursor({"move": Qt.CursorShape.SizeAllCursor, "rotate": Qt.CursorShape.PointingHandCursor,
                             None: self.tool_cursor()}.get(hit, Qt.CursorShape.SizeFDiagCursor if hit in ("corner0", "corner2")
@@ -520,6 +635,10 @@ class Canvas(QWidget):
         if self.pan_start is not None:
             self.pan_start = None
             self.setCursor(Qt.CursorShape.OpenHandCursor if self.space_down else self.tool_cursor())
+            return
+        if self.pen_stroke is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.add_pen_point(self.to_image(event.position()))
+            self.finish_pen()
             return
         if self.text_drag is not None and event.button() == Qt.MouseButton.LeftButton:
             drag, self.text_drag = self.text_drag, None
@@ -624,6 +743,11 @@ class Canvas(QWidget):
             super().mouseDoubleClickEvent(event)
 
     def cancel_stroke(self):
+        if self.pen_stroke is not None:
+            self.pen_stroke = None
+            self.clear_pen()
+            self.strokeCancelled.emit()
+            return
         if self.text_drag is not None:
             self.text_drag = None
             self.clear_text_preview()
@@ -673,6 +797,10 @@ class Canvas(QWidget):
             self.eraserRequested.emit()
         elif matches(event, self.bindings["text"]):
             self.textToolRequested.emit()
+        elif matches(event, self.bindings["pen"]):
+            self.penToolRequested.emit()
+        elif matches(event, self.bindings["deco"]):
+            self.decoToolRequested.emit()
         elif matches(event, self.bindings["mask"]):
             self.maskToggleRequested.emit()
         elif matches(event, self.bindings["pan"]):
@@ -682,7 +810,7 @@ class Canvas(QWidget):
                 self.setCursor(Qt.CursorShape.OpenHandCursor)
         elif matches(event, self.bindings["cancel_stroke"]):
             self.cancel_stroke()
-        elif (event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and self.tool.mode == "text"
+        elif (event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and self.tool.mode in ("text", "deco")
               and self.text_box is not None and self.text_drag is None and not self.locked):
             self.textDeleteRequested.emit()
         else:

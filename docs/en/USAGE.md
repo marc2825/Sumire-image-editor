@@ -9,7 +9,7 @@ Every feature in detail. To get going quickly, read the in-app help (F1) or [Get
 - Centre: the image, with a bar above and below it
 - Above the image: show or hide the list, ← →, the image name, “4 / 111”, undo / redo, the save state, whether there is metadata, “Remove metadata”, Share (NovelAI i2i, Copy image, Drag to share), “⋯” (overwrite, save as, metadata, upscale, restore the original from before overwriting and more), “Overwrite and next”, show or hide the tools
 - Below the image: “Accept”, “Hold”, “Reject”, “Then next”, the custom tags, “Compare”, “Mask”, the image size, zoom (you can type a number), Fit to window, “100%”
-- Right: “Tools” (Mosaic, Blur, Fill, Eraser, Text), “Shape”, brush diameter and strength, area expansion, edit presets, “Adjust the image” (crop, rotate, flip, colour). At the foot, “Reset edits and mask”, and “Restore original” while originals are overwritten and kept
+- Right: “Tools” (Mosaic, Blur, Fill, Pen, Text, Deco, Eraser) and “Shape”, brush diameter and strength, area expansion, edit presets, “Adjust the image” (crop, rotate, flip, colour). At the foot, “Reset edits and mask”, and “Restore original” while originals are overwritten and kept
 
 The buttons at both ends of the bar above the image, or Ctrl+B (list) / Ctrl+Shift+B (tools), fold the list and the tools away. A narrow window folds them automatically.
 
@@ -35,6 +35,7 @@ A tab that opened one folder shows a folder bar above the list.
 - The folder the tab opened is the starting point; you cannot go above it. Opening another folder from “File” makes it the new starting point.
 - The current place is shown like “works / variants”. Order, filters and the shown image are remembered per folder, and restoring the tab returns to the folder you were in.
 - The button on the right of the bar creates a new folder.
+- Right-click a folder name or the current place for “Open in Explorer”. A tab's right-click menu opens it too. “Show in Explorer” in the right-click menu of an image in the list opens the folder with that image selected (in a ZIP tab, it opens the place where the ZIP is).
 
 ### Moving images to a folder
 
@@ -98,10 +99,12 @@ How saving works and what is checked is described in [Saving and privacy](SAVING
 - Fill: choose a colour and opacity (0–100%). At 100% the original pixels are replaced completely.
 - Eraser: returns traced areas to the original. Press it again (E) to go back to your tool.
 - Text: writes text into the image. Press it again (T) to go back to your tool (see “Text” below).
+- Pen: draws lines straight on the image. Press it again (P) to go back to your tool (see “Pen” below).
+- Deco: puts stars, hearts, notes, snowflakes, dog paw prints and more on the image. Press it again (D) to go back to your tool (see “Deco” below).
 
 ### Choosing the area
 
-- Shapes: Brush, Rectangle, Ellipse, Polygon, Lasso. Choose one with the five buttons under “Shape”; hover over a button to see how it works.
+- Shapes: Brush, Rectangle, Ellipse, Polygon, Lasso. Press the “Shape: Brush ▾” button to the right of the Eraser to open the list, and choose one there (it also shows how each works). The Pen, Text and Deco do not use a shape.
 - Polygon: click to add points; Enter or double-click finishes. Backspace removes the last point, Esc cancels.
 - Lasso: drag around an area. The first closed region formed where the line crosses itself is edited (nothing happens if it never crosses).
 - Apply outside: turn on “⋯ → More → Invert selection” to edit outside the next enclosed area (not for the brush).
@@ -114,6 +117,7 @@ How saving works and what is checked is described in [Saving and privacy](SAVING
 - Hold “Compare” or Tab: show the original
 - “Mask” (M): tints the edited areas blue (the tint is not saved)
 - “Reset edits and mask”: removes all edits. Ctrl+Z undoes it.
+- “Back to the start” (in the bar above the image, left of Undo): goes back to how the image was when opened in one step, without pressing Undo over and over. Redo steps forward one at a time. The history holds the last 80 steps (fewer for large images); earlier steps cannot be undone. In that case, “Reset edits and mask” returns to the original.
 - Edit presets: save the tool, size, strength, colour, shape and area expansion under a name (in the right panel, under the sliders).
 
 ### Copy the processed area to other images
@@ -145,6 +149,31 @@ The text gets a box. While the text tool is chosen:
 - Click beside the box, or Esc: let go of it (the next click adds a new text)
 
 Each of these is written into the image at once, and Undo goes back one step at a time, with the box where the text was. After another edit, that text can no longer be edited through its box (Undo back to it, and it can be again).
+
+### Pen
+
+Choose “Pen” (P) and drag over the image to draw a line. Releasing the pen writes the line into the image, and Undo goes back one line at a time.
+
+- Colour: choose with the colour button or from the eight colours below it. Alt+click picks a colour from the image.
+- Width: 1–300 px (pixels of the original image). `[` and `]` change it too.
+- Line style: Crisp (a line of even width), Soft (a line with blurred edges), Tapered (thin where it starts and ends, like a brush pen)
+- Stabiliser: 0–10. Higher values make smoother lines (the line follows a little behind).
+- Opacity: where lines overlap, the overlap does not get darker. `,` and `.` change it in 10% steps.
+- Shift+click: draws a straight line from the end of the last line. Esc cancels the line you are drawing.
+
+Like other edits, it can be erased, shown in the mask and saved.
+
+### Deco
+
+Choose “Deco” (D) and click the image to put a decoration centred on the point you click. Keep clicking to put more.
+
+- Shape: Star (★☆), Sparkle (✦✧), Twinkles, Glint, Six-pointed star, Eight-pointed star, Heart (♥♡), Note (♪♫♬), Snowflake (❄❅), Dog paw print, Flower, Cherry blossom, Circle, Ring, Diamond, Crescent, Drop and Lightning (26 in all)
+- Colour: the colour button or the eight colours below it. Alt+click picks a colour from the image.
+- Size: 4–2,000 px (pixels of the original image). `[` and `]` change it too.
+- Glow: adds a soft glow around the shape.
+- The shape, colour, size and glow are used for the next decoration you put. Decorations already put do not change.
+
+A decoration you put gets a box. As with text, drag inside the box to move it, a corner to resize, the circle above to rotate, and press Delete to remove it. Undo reverts each of these. The pen and decorations cannot be saved as an edit preset.
 
 Edited areas (the mask) are kept in the records and come back when the image is opened again, unless another app changed the image. “⋯ → More → Save edit mask as PNG” exports it as a black-and-white PNG.
 

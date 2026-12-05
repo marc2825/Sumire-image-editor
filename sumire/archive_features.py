@@ -258,7 +258,7 @@ class ArchiveFeatures:
                 self.editor_actions["upscale"], self.app_actions["save_project"], *(self.workflow_actions[key] for key in workflow),
                 self.new_folder_button, self.shape_combo, self.brush, self.brush_box, self.strength, self.strength_box,
                 self.expansion, self.expansion_box, *self.transform_buttons, self.color_button_adjust, self.auto_sort_action,
-                *(button for _, button in self.mode_buttons), *self.shape_buttons.values(), self.weak_button, self.strong_button, self.color_button,
+                *(button for _, button in self.mode_buttons), self.shape_button, *self.drawing_widgets(), self.weak_button, self.strong_button, self.color_button,
                 self.mosaic_fit]
 
     def apply_read_only_controls(self):

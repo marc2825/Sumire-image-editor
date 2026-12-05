@@ -1,6 +1,6 @@
 # Sumīre — image finishing
 
-[![version](https://img.shields.io/badge/version-1.6.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.en.txt)
+[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.en.txt)
 
 [日本語](README.md) · English · [简体中文](README.zh-CN.md)
 
@@ -23,6 +23,7 @@ On the first start, choose whether to overwrite the originals or save to a separ
 
 - Hide with mosaic, blur or fill (brush, rectangle, ellipse, polygon, lasso). The mosaic can follow 1/100 of the longer side, and a processed area can be copied to other images
 - Add text (choose the font, size and colour; move, rotate, resize and rewrite it afterwards)
+- Draw by hand with the pen (colour, width, line style, stabiliser) and put decorations such as ★♡♪❅🐾 (26 shapes; colour, size, glow)
 - View, remove and restore metadata (including NovelAI's Stealth PNGInfo and the C2PA added by ChatGPT and others)
 - Sort with Accept / Hold / Reject labels and tags (tags you use often, such as “Needs fixing”, as buttons), and into a folder per label
 - Tabs, moving between folders, numbered renaming, duplicate removal, side-by-side comparison

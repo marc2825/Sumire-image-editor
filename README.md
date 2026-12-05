@@ -1,6 +1,6 @@
 # Sumīre — 画像の仕上げ
 
-[![version](https://img.shields.io/badge/version-1.6.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.txt)
+[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.txt)
 
 
 [English](README.en.md) · [简体中文](README.zh-CN.md)
@@ -25,6 +25,7 @@
 
 - モザイク・ぼかし・塗りつぶしで隠す（ブラシ・長方形・楕円・多角形・投げ縄）。モザイクは長辺の1/100に合わせられ、加工した範囲をほかの画像へ写せます
 - 文字を入れる（フォント・大きさ・色を選択。入れた後も移動・回転・拡大縮小・書き直し）
+- ペンで手書きする（色・太さ・線の質・手ぶれ補正）、★♡♪❅🐾などのデコを置く（26種類。色・大きさ・光）
 - メタデータの確認・削除・復元（NovelAIのStealth PNGInfo、ChatGPTなどのC2PAにも対応）
 - 採用・保留・不採用のラベルとタグで仕分け（「要修正」などよく使うタグはボタンで）、ラベルごとのフォルダーへ振り分け
 - 作業タブ、フォルダー間の移動、連番での名前変更、重複の削除、複数枚の比較

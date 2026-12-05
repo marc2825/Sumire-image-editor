@@ -1,6 +1,6 @@
 # Sumīre — 图像修整
 
-[![version](https://img.shields.io/badge/version-1.6.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.zh-CN.txt)
+[![version](https://img.shields.io/badge/version-1.7.0-b8a6f5)](CHANGELOG.md) [![tests](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml/badge.svg)](https://github.com/marc2825/Sumire-image-editor/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![platform](https://img.shields.io/badge/platform-Windows%2011-lightgrey)](README-Windows.zh-CN.txt)
 
 [日本語](README.md) · [English](README.en.md) · 简体中文
 
@@ -23,6 +23,7 @@ Sumīre 是一款适用于 Windows 11 的应用，可以用马赛克或模糊隐
 
 - 用马赛克、模糊、填充隐藏（画笔、矩形、椭圆、多边形、套索）。马赛克可按长边的 1/100 设置，加工范围可复制到其他图像
 - 添加文字（可选择字体、大小和颜色；添加后也可移动、旋转、缩放和重写）
+- 用钢笔手绘（颜色、粗细、线条质感、防抖），放置 ★♡♪❅🐾 等装饰（26 种；颜色、大小、发光）
 - 查看、删除、恢复元数据（也支持 NovelAI 的 Stealth PNGInfo 和 ChatGPT 等添加的 C2PA）
 - 用采用、待定、不采用标签和标记分拣（“需修正”等常用标记可用按钮添加），按标签分入文件夹
 - 工作标签页、文件夹间移动、编号重命名、删除重复、多张比较

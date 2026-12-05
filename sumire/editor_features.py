@@ -118,9 +118,15 @@ class EditorFeatures:
         self.run_job(lambda cancel: apply_edit(document, spec), done, failed)
 
     def picked_color(self, color):
-        self.color = color
-        self.update_color_button()
-        self.tool_changed()
+        """Alt+click on the image: the colour for the pen or the decorations while they are chosen, else the fill."""
+        if self.mode == "pen":
+            self.set_pen_style(color=color)
+        elif self.mode == "deco":
+            self.set_deco_style(color=color)
+        else:
+            self.color = color
+            self.update_color_button()
+            self.tool_changed()
         self.info(tr("色を取得しました · {upper}").format(upper=color.upper()))
 
     def metadata_file(self):

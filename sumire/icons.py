@@ -165,6 +165,33 @@ def _draw(painter: QPainter, name: str, color: QColor):
         painter.resetTransform()
         painter.scale(_SIZE / 16, _SIZE / 16)
         _line(painter, (7.5, 13.5), (13.5, 13.5))
+    elif name == "undo_all":
+        # Back to the start: the undo arrow against a bar (|↶).
+        _line(painter, (2, 3), (2, 10))
+        _line(painter, (7, 3.5), (4, 6.5), (7, 9.5))
+        path = QPainterPath(QPointF(4.5, 6.5))
+        path.lineTo(10, 6.5)
+        path.cubicTo(12.5, 6.5, 14, 8.2, 14, 10)
+        path.cubicTo(14, 11.8, 12.5, 13, 10, 13)
+        path.lineTo(7.5, 13)
+        painter.drawPath(path)
+    elif name == "pen":
+        # A pencil writing a short wavy line.
+        _line(painter, (4.5, 11.5), (5.3, 8.7), (11.6, 2.4), (13.6, 4.4), (7.3, 10.7), (4.5, 11.5))
+        _line(painter, (10.1, 3.9), (12.1, 5.9))
+        path = QPainterPath(QPointF(1.5, 14.3))
+        path.cubicTo(3.3, 12.2, 4.9, 15.4, 7.2, 13.6)
+        painter.drawPath(path)
+    elif name == "deco":
+        # A sparkle (✦) and a small twinkle beside it.
+        path = QPainterPath(QPointF(6.5, 2))
+        path.quadTo(7.2, 7.3, 11.5, 8.2)
+        path.quadTo(7.2, 9.1, 6.5, 14.5)
+        path.quadTo(5.8, 9.1, 1.5, 8.2)
+        path.quadTo(5.8, 7.3, 6.5, 2)
+        painter.drawPath(path)
+        _line(painter, (12.5, 1.5), (12.5, 5.5))
+        _line(painter, (10.5, 3.5), (14.5, 3.5))
     elif name == "text":
         # A "T": the bar with small serifs, the stem with a foot.
         _line(painter, (3, 4.5), (3, 3), (13, 3), (13, 4.5))
