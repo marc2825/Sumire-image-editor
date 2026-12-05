@@ -250,6 +250,7 @@ def test_convert_remembers_the_mark_and_the_cap(qtbot, window_three, monkeypatch
             dialog.size_limit.setChecked(True)
             dialog.size_limit_value.setValue(500)
             chosen["encoding"] = dialog.encoding()
+            dialog.done(QDialog.DialogCode.Accepted)  # ended as exec() would, so its estimate stops
             return True
         return False  # the size confirmation: stop before writing
     monkeypatch.setattr(type(window), "confirm_dialog", accept)

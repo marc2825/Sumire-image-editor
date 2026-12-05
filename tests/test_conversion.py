@@ -3,6 +3,7 @@ import io
 
 import pytest
 from PIL import Image, PngImagePlugin
+import shiboken6
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
 from sumire.collage import CollageSpec, collage_layouts, render_collage
@@ -87,6 +88,7 @@ def confirm_with(collected, configure=None, answer=True):
         collected.append(type(dialog).__name__)
         if configure:
             configure(dialog)
+        dialog.done(QDialog.DialogCode.Accepted)  # ended as exec() would, so its estimate stops
         return True
     return confirm
 
@@ -130,6 +132,15 @@ def test_compression_reports_sizes_and_cancel_writes_nothing(qtbot, window, monk
     assert summary.startswith("元画像") and "→ 圧縮後" in summary and "%" in summary
     assert "非可逆" in seen[1]["info"]
     assert not (page.document.path.parent / "圧縮済み").exists()
+
+
+def test_an_estimate_arriving_after_the_dialog_was_deleted_is_ignored(qtbot, patterned, tmp_path):
+    dialog = ConvertDialog("compress", 1, tmp_path, ("a.png", 50_000, lambda: patterned), source_format="PNG")
+    dialog.timer.stop()
+    dialog.pool.waitForDone()
+    generation = dialog.generation
+    shiboken6.delete(dialog)  # gone without done(), as when its window is deleted
+    dialog.show_estimate(generation, 1000, None)  # no RuntimeError from the deleted labels
 
 
 def test_compress_dialog_separates_lossless_and_lossy_and_estimates(qtbot, patterned, tmp_path):

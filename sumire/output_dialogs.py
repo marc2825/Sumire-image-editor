@@ -7,6 +7,7 @@ from typing import cast
 
 from PySide6.QtCore import QSize, QThreadPool, QTimer, Qt
 from PySide6.QtGui import QIcon, QImage, QPixmap, QStandardItemModel
+import shiboken6
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QRadioButton, QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget,
@@ -646,7 +647,8 @@ class ConvertDialog(QDialog):
         self.pool.start(job)
 
     def show_estimate(self, generation, size, picture=None, message=""):
-        if generation != self.generation:
+        # A result for older settings, or one that arrives after the dialog was deleted without done().
+        if generation != self.generation or not shiboken6.isValid(self.estimate):
             return
         if size is not None:
             self.show_preview(picture)
