@@ -179,6 +179,11 @@ class Tool:
     color: str = "#000000"
     expansion: int = 1
     opacity: int = 100
+    # The 「効果」 tool ("photo"): its settings (photo_effects.PhotoSettings), how far its edge fades
+    # (px), and whether it leaves the processed area (the edit mask: mosaic and the like) alone.
+    effect: object = None
+    feather: int = 0
+    protect: bool = True
 
     @property
     def effect_key(self):
@@ -186,10 +191,15 @@ class Tool:
             return self.mode, self.color, self.opacity
         if self.mode == "erase":
             return (self.mode,)
+        if self.mode == "photo":
+            return self.mode, self.effect  # its opacity and edge are applied while painting
         return self.mode, self.strength
 
 
 def make_effect(image: Image.Image, tool: Tool) -> Image.Image:
+    if tool.mode == "photo":
+        from .photo_effects import render
+        return render(image, tool.effect)
     if tool.mode == "fill":
         try:
             fill = Image.new("RGBA", image.size, tool.color)
@@ -502,27 +512,67 @@ class Stroke:
         self.apply(box)
         return box
 
-    def apply(self, box: tuple[int, int, int, int] | None = None) -> None:
-        box = box or self.mask.getbbox()
-        if box is None or box[2] <= box[0] or box[3] <= box[1]:
-            return
-        # Save each touched tile once, before any overlapping segment mutates it.
+    def keep_tiles(self, box):
+        """Save each touched tile once, before any overlapping segment mutates it."""
         width, height = self.document.image.size
         for y in range(box[1] // 128, (box[3] - 1) // 128 + 1):
             for x in range(box[0] // 128, (box[2] - 1) // 128 + 1):
                 key = (x * 128, y * 128, min(width, (x + 1) * 128), min(height, (y + 1) * 128))
                 if key not in self.tiles:
                     self.tiles[key] = self.document.image.crop(key), self.document.edit_mask.crop(key)
+
+    def apply(self, box: tuple[int, int, int, int] | None = None) -> None:
+        box = box or self.mask.getbbox()
+        if box is None or box[2] <= box[0] or box[3] <= box[1]:
+            return
+        if self.tool.mode == "photo":
+            self.apply_photo(box)
+            return
+        self.keep_tiles(box)
         self.document.image.paste(self.effect.crop(box), box[:2], self.mask.crop(box))
         if self.tool.mode == "erase":
             self.document.edit_mask.paste(0, box, self.mask.crop(box))
         elif self.tool.mode != "fill" or self.tool.opacity > 0:
             self.document.edit_mask.paste(255, box, self.mask.crop(box))
+        self.grow(box)
+
+    def grow(self, box):
         if self.box is None:
             self.box = box
         else:
             a, b, c, d = self.box
             self.box = min(a, box[0]), min(b, box[1]), max(c, box[2]), max(d, box[3])
+
+    def apply_photo(self, box):
+        """The 「効果」 tool: the effect image laid over the image as it was before this stroke,
+        through the stroke's area with an edge fading over ``feather`` px, at ``opacity`` % and
+        outside the processed area. Going over the same place again in one stroke adds nothing;
+        the edit mask is not changed (the effect is not a hidden area)."""
+        tool = self.tool
+        width, height = self.document.image.size
+        pad = math.ceil(tool.feather * 1.5) + 1 if tool.feather > 0 else 0
+        region = (max(0, box[0] - pad), max(0, box[1] - pad), min(width, box[2] + pad), min(height, box[3] + pad))
+        if region[2] <= region[0] or region[3] <= region[1]:
+            return
+        self.keep_tiles(region)
+        before = self.document.image.crop(region)
+        for key, (pixels, _mask) in self.tiles.items():
+            if key[0] < region[2] and key[2] > region[0] and key[1] < region[3] and key[3] > region[1]:
+                before.paste(pixels, (key[0] - region[0], key[1] - region[1]))
+        if pad:
+            wider = (max(0, region[0] - pad), max(0, region[1] - pad), min(width, region[2] + pad), min(height, region[3] + pad))
+            weight = self.mask.crop(wider).filter(ImageFilter.GaussianBlur(tool.feather / 2))
+            weight = weight.crop((region[0] - wider[0], region[1] - wider[1], region[2] - wider[0], region[3] - wider[1]))
+        else:
+            weight = self.mask.crop(region)
+        if tool.opacity < 100:
+            weight = weight.point([value * max(0, tool.opacity) // 100 for value in range(256)])
+        if tool.protect:
+            protected = self.document.edit_mask.crop(region)
+            if protected.getbbox() is not None:
+                weight = ImageChops.multiply(weight, ImageChops.invert(protected))
+        self.document.image.paste(Image.composite(self.effect.crop(region), before, weight), region[:2])
+        self.grow(region)
 
     def finish(self) -> bool:
         if self.box is None:

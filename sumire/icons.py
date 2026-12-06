@@ -192,6 +192,11 @@ def _draw(painter: QPainter, name: str, color: QColor):
         painter.drawPath(path)
         _line(painter, (12.5, 1.5), (12.5, 5.5))
         _line(painter, (10.5, 3.5), (14.5, 3.5))
+    elif name == "photo":
+        # A camera (the 「効果」 tool: photo-like finishing): the body, the lens and its top.
+        painter.drawRoundedRect(QRectF(1.5, 4.5, 13, 9), 2, 2)
+        _line(painter, (5.5, 4.5), (6.5, 2.5), (9.5, 2.5), (10.5, 4.5))
+        painter.drawEllipse(QPointF(8, 9), 2.6, 2.6)
     elif name == "text":
         # A "T": the bar with small serifs, the stem with a foot.
         _line(painter, (3, 4.5), (3, 3), (13, 3), (13, 4.5))

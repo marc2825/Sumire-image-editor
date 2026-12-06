@@ -28,6 +28,7 @@ class EditorFeatures:
         for name, title, callback in (
                 ("edit", tr("画像を切り抜く…"), lambda: self.edit_image("crop")),
                 ("color", tr("色調の調整…"), lambda: self.edit_image("color")),
+                ("photo", tr("質感・写真効果…"), lambda: self.open_photo_effects()),
                 ("metadata", tr("メタデータの内容を確認…"), self.inspect_source_metadata),
                 ("copy", tr("編集結果を画像としてコピー"), self.copy_image),
                 ("paste", tr("クリップボードの画像を開く"), self.paste_image),

@@ -250,11 +250,12 @@ class ArchiveFeatures:
         """Controls that would change the images (or files next to them); off in a ZIP tab."""
         workflow = ("save_as", "save_selected", "delete_selected", "number_selected", "cut_files", "copy_files", "paste_files",
                     "duplicates", "convert_all", "compress_all", "convert_selected", "compress_selected", "collage",
-                    "merge_labels", "export_accepted", "reset_list", "copy_area")
+                    "merge_labels", "export_accepted", "reset_list", "copy_area", "photo_batch")
         return [self.manual_save, self.metadata_button, self.metadata_delete_button, self.batch_button,
                 self.rename_button, self.file_label, self.number_button, self.restore_original_button, self.restore_original_action,
                 self.metadata_restore, self.mask_export, self.reset_edits_action, self.reset_edits_button, self.crop_tool,
                 self.share_button, *self.share_actions.values(), self.editor_actions["edit"], self.editor_actions["color"],
+                self.editor_actions["photo"], self.photo_button_adjust, *self.photo_widgets(),
                 self.editor_actions["upscale"], self.app_actions["save_project"], *(self.workflow_actions[key] for key in workflow),
                 self.new_folder_button, self.shape_combo, self.brush, self.brush_box, self.strength, self.strength_box,
                 self.expansion, self.expansion_box, *self.transform_buttons, self.color_button_adjust, self.auto_sort_action,

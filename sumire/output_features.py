@@ -25,6 +25,16 @@ SAVE_AS_QUALITY = {"JPEG": None, "AVIF": 80, "HEIF": 80}
 
 
 class OutputFeatures:
+    def save_destination_text(self):
+        """Where work on many images (copying the area, the photo effects) saves them."""
+        if self.overwrite.isChecked():
+            text = tr("元画像に上書きして保存します。") + (
+                tr("上書き前の元画像はアプリの終了まで残り、「上書き前に戻す」で1枚ずつ戻せます。") if self.keep_originals.isChecked()
+                else tr("上書き前の元画像は残りません。"))
+        else:
+            text = tr("別フォルダー（{folder}）に保存します。元画像は変わりません。").format(folder=self.output_folder)
+        return text + tr("メタデータは保存方法の設定どおりです。")
+
     # --- conversion and compression -------------------------------------------------
     @writes_files
     def copy_area_to_images(self):
@@ -40,14 +50,7 @@ class OutputFeatures:
         usable = lambda path: path != current and path in self.model.rows and not self.is_clipboard_path(path)
         selected = [path for path in self.selected_paths() if usable(path)]
         visible = [path for path in self.visible_paths() if usable(path)]
-        overwrite = self.overwrite.isChecked()
-        if overwrite:
-            save_text = tr("元画像に上書きして保存します。") + (
-                tr("上書き前の元画像はアプリの終了まで残り、「上書き前に戻す」で1枚ずつ戻せます。") if self.keep_originals.isChecked()
-                else tr("上書き前の元画像は残りません。"))
-        else:
-            save_text = tr("別フォルダー（{folder}）に保存します。元画像は変わりません。").format(folder=self.output_folder)
-        save_text += tr("メタデータは保存方法の設定どおりです。")
+        save_text = self.save_destination_text()
         tools = [("mosaic", tr("モザイク")), ("blur", tr("ぼかし")), ("fill", tr("塗りつぶし"))]
         dialog = CopyAreaDialog([("selected", tr("選択中の画像"), selected), ("visible", tr("一覧に表示中のほかの画像"), visible)],
                                 document.image, document.edit_mask, self.mode if self.mode in ("mosaic", "blur", "fill") else "mosaic",

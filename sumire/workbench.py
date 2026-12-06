@@ -291,6 +291,7 @@ class Workbench:
             ("merge_labels", tr("ラベルのフォルダーをまとめる…"), self.merge_label_folders),
             ("export_archive", tr("ZIPから書き出す…"), self.export_from_archive),
             ("copy_area", tr("加工の範囲をほかの画像へ写す…"), self.copy_area_to_images),
+            ("photo_batch", tr("質感・写真効果をまとめてかける…"), self.photo_to_images),
         ]
         for key, text, callback in actions:
             action = QAction(text, self)
@@ -302,6 +303,7 @@ class Workbench:
         self.workflow_actions["duplicates"].setToolTip(tr("内容が完全に同じ画像を探し、残す1枚を選んで残りをごみ箱へ移します。実行前に確認します。"))
         self.workflow_actions["collage"].setToolTip(tr("選択した画像（1枚から）を、並べ方を選んで1枚にまとめます。画像はあとから追加できます。"))
         self.workflow_actions["copy_area"].setToolTip(tr("表示中の画像で加工した範囲を、選んだ画像や一覧のほかの画像の同じ場所に写して加工し、保存します。"))
+        self.workflow_actions["photo_batch"].setToolTip(tr("選んだ画像や一覧のほかの画像に、同じ質感・写真効果（プリセットなど）をかけて保存します。"))
         self.workflow_actions["merge_labels"].setToolTip(tr("このタブのフォルダーにある採用・保留・不採用のフォルダーの画像を、1つのフォルダーに集めます。実行前に確認します。"))
         self.workflow_actions["reset_list"].setToolTip(tr("この起動中の上書きを元画像に戻し、表示中の画像の加工を消して、"
                                                       "ラベル・メモ・並び順・絞り込み・検索も解除します。実行前に確認します。"))
@@ -327,7 +329,8 @@ class Workbench:
         self.workflow_actions["reset_labels"].setText(tr("仕分けをすべてリセット…"))
         menu = self.library_menu
         for item in (self.workflow_actions["export_accepted"], self.batch_button, self.workflow_actions["export_archive"], None,
-                     self.number_button, self.workflow_actions["convert_all"], self.workflow_actions["compress_all"], None,
+                     self.number_button, self.workflow_actions["convert_all"], self.workflow_actions["compress_all"],
+                     self.workflow_actions["photo_batch"], None,
                      self.workflow_actions["merge_labels"], self.workflow_actions["duplicates"], None,
                      self.workflow_actions["reset_labels"], self.workflow_actions["reset_list"], None, self.watch_action):
             menu.addSeparator() if item is None else menu.addAction(item)
@@ -355,7 +358,7 @@ class Workbench:
         for item in (self.workflow_actions["save_as"], self.workflow_actions["save_selected"],
                      self.workflow_actions["convert_selected"], self.workflow_actions["compress_selected"], None,
                      self.workflow_actions["compare"], self.workflow_actions["collage"], self.workflow_actions["number_selected"],
-                     self.workflow_actions["copy_area"], None,
+                     self.workflow_actions["copy_area"], self.workflow_actions["photo_batch"], None,
                      self.rename_button, self.workflow_actions["note"], self.workflow_actions["tags"], None,
                      self.workflow_actions["cut_files"], self.workflow_actions["copy_files"], self.workflow_actions["paste_files"], None,
                      self.workflow_actions["remove_selected"],
@@ -541,6 +544,7 @@ class Workbench:
         # Something edited on the shown image, and other images to copy it to (the mask itself is checked on use).
         self.workflow_actions["copy_area"].setEnabled(ready and self.document is not None and self.document.edited
                                                       and len(self.model.paths) > 1)
+        self.workflow_actions["photo_batch"].setEnabled(ready and len(self.model.paths) > 1)
         self.workflow_actions["collage"].setEnabled(ready and bool(selected or self.document))
         self.workflow_actions["note"].setEnabled(ready and self.document is not None)
         self.workflow_actions["tags"].setEnabled(ready and bool(selected or self.document))
@@ -1330,6 +1334,7 @@ class Workbench:
             "text": self.text_style.to_settings(),
             "pen": self.pen_style.to_settings(),
             "deco": self.deco_style.to_settings(),
+            "photo": self.photo_state(),
             # A panel folded only because the window was narrow is still one the user shows.
             "mosaic_fit": self.mosaic_fit.isChecked(),
             "show_library": not self.library_panel.isHidden() or "library" in self.auto_folded,
@@ -1401,6 +1406,8 @@ class Workbench:
                 self.set_panel_shown(which, data[key])
         if isinstance(data.get("brush"), int):
             self.brush.setValue(data["brush"])
+        if "photo" in data:  # before the tool: the 「効果」 tool shows these settings
+            self.restore_photo_state(data["photo"])
         mode = data.get("mode", "mosaic")
         if isinstance(mode, str) and mode in self.mode_strengths:
             self.set_mode(mode)
@@ -1409,7 +1416,7 @@ class Workbench:
             for mode in self.mode_strengths:
                 value = strengths.get(mode)
                 if isinstance(value, int):
-                    self.mode_strengths[mode] = max(0 if mode == "fill" else 2, min(100, value))
+                    self.mode_strengths[mode] = max(self.lowest_strength(mode), min(100, value))
         self.strength.setValue(self.mode_strengths[self.mode])
         if isinstance(data.get("mosaic_fit"), bool):
             self.mosaic_fit.setChecked(data["mosaic_fit"])

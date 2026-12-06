@@ -156,7 +156,8 @@ class AppFeatures:
             self.error(tr("処理中は設定を戻せません。完了してから、もう一度お試しください。"))
             return False
         data = dict(self.preferences.data)
-        for key in ("shortcuts", "presets", "preset_defaults", "hide_overwrite_notice", "hide_quit_confirmation", "quick_tags"):
+        for key in ("shortcuts", "presets", "preset_defaults", "photo_presets", "hide_overwrite_notice", "hide_quit_confirmation",
+                    "quick_tags"):
             data.pop(key, None)
         data["settings"] = dict(self.default_settings)
         try:
@@ -233,6 +234,9 @@ class AppFeatures:
             return
         if self.mode in ("text", "pen", "deco"):
             self.error(tr("ペン・テキスト・デコは編集プリセットに登録できません。ほかのツールを選んでから登録してください。"))
+            return
+        if self.mode == "photo":
+            self.error(tr("効果は編集プリセットに登録できません。「効果の設定…」の画面で、効果のプリセットとして登録してください。"))
             return
         name, accepted = QInputDialog.getText(self, tr("編集プリセットを登録"), tr("名前（60文字以内）"), text=self.preset_combo.currentData() or "")
         name = name.strip()

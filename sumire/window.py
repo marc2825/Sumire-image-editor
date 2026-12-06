@@ -41,6 +41,8 @@ from .pen import PenStyle
 from .decorations import DecoStyle
 from .drawing_features import DrawingFeatures
 from .editor_features import EditorFeatures
+from .photo_features import PhotoFeatures, changed_area
+from .photo_effects import render as render_effects, rerender
 from .output_features import OutputFeatures
 from .folder_features import FolderFeatures
 from .backups import store as originals
@@ -71,8 +73,8 @@ OVERWRITE_DEFAULT = False
 # A first start (and 「設定を初期状態に戻す」) brushes with the 「細かいモザイク」 preset.
 START_TOOL = DEFAULT_PRESETS["細かいモザイク"]
 
-class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, AppFeatures, RenameFeatures, BatchFeatures,
-             DrawingFeatures, Workbench, QMainWindow):
+class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, PhotoFeatures, AppFeatures, RenameFeatures,
+             BatchFeatures, DrawingFeatures, Workbench, QMainWindow):
     closed = Signal(object)
     closeCancelled = Signal()
     stateChanged = Signal()
@@ -398,12 +400,13 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.image_menu = QMenu(self)
         self.image_menu.setToolTipsVisible(True)
         for action in (self.manual_save, self.workflow_actions["save_as"], self.metadata_button,
-                       self.editor_actions["metadata"], self.restore_original_action, self.workflow_actions["copy_area"]):
+                       self.editor_actions["metadata"], self.restore_original_action, self.workflow_actions["copy_area"],
+                       self.workflow_actions["photo_batch"]):
             self.image_menu.addAction(action)
         self.image_menu.addSeparator()
         other = self.image_menu.addMenu(tr("その他"))
         other.setToolTipsVisible(True)
-        for item in (self.editor_actions["upscale"], None,
+        for item in (self.editor_actions["upscale"], self.editor_actions["photo"], None,
                      self.workflow_actions["convert_selected"], self.workflow_actions["compress_selected"], None,
                      self.metadata_restore, None,
                      self.mask_export, self.editor_actions["copy"], self.inverse_action):
@@ -612,7 +615,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         tools.setSpacing(10)
         tools.addWidget(section_label(tr("道具")))
         # The tools in one form: an icon over its name, the chosen one in the accent. The shape the
-        # area tools are applied with is one button beside the eraser; its menu has the others.
+        # area tools are applied with is the last button, beside the eraser; its menu has the others.
         grid = QGridLayout()
         grid.setSpacing(4)
         self.mode_buttons = []
@@ -625,6 +628,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
                 ("pen", tr("ペン"), "pen", tr("P · 画像に直接、線を描きます。色・太さ・線の質を選べます")),
                 ("text", tr("テキスト"), "text", tr("T · 画像をクリックして文字を入れます。フォント・大きさ・色を選べます")),
                 ("deco", tr("デコ"), "deco", tr("D · 星・ハート・音符などを画像に置きます。形・色・大きさを選べます")),
+                ("photo", tr("効果"), "photo", tr("粒状感・ノイズ・質感・周辺減光などの写真風の効果を、なぞった範囲や囲んだ範囲にかけます")),
                 ("erase", tr("消しゴム"), "eraser", tr("E · なぞった部分を元画像に戻します。もう一度押すと元のツールに戻ります"))]):
             button = QToolButton()
             button.setProperty("variant", "tool")
@@ -643,6 +647,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
                 key, handler = toggles[mode]
                 button.clicked.connect(lambda *_args, handler=handler: handler())
                 self.key_hints[key] = attach_key_hint(button)
+            elif mode == "photo":
+                button.clicked.connect(lambda *_args: self.choose_photo_tool())
+                self.photo_tool_button = button
             else:
                 button.clicked.connect(lambda *_args, value=mode: self.set_mode(value))
             if mode in toggles:  # erase_button, text_button, pen_button, deco_button
@@ -654,7 +661,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.mode = "mosaic"
         self.mode_before = {}  # the tool to go back to when a toggled tool (E, T, P, D) is switched off
         self.mode_strengths = {"mosaic": START_TOOL["strength"], "blur": 20, "fill": 100, "erase": 100, "text": 100,
-                               "pen": 100, "deco": 100}
+                               "pen": 100, "deco": 100, "photo": 100}
         self.text_style = TextStyle()
         self.pen_style = PenStyle()
         self.deco_style = DecoStyle()
@@ -684,17 +691,18 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.shape_actions[value] = action
         self.shape_button = self.shape_row = QToolButton()
         self.shape_button.setObjectName("shapeChoice")
-        self.shape_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.shape_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         self.shape_button.setIconSize(QSize(20, 20))
         self.shape_button.setMenu(self.shape_menu)
         self.shape_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.shape_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.shape_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.shape_button.setMinimumHeight(52)
-        grid.addWidget(self.shape_button, 2, 1, 1, 2)
+        grid.addWidget(self.shape_button, 2, 2)
         tools.addLayout(grid)
         tools.addWidget(self._build_pen_panel())
         tools.addWidget(self._build_deco_panel())
+        tools.addWidget(self._build_photo_panel())
         # Each slider has a number box beside its name for typing a value directly.
         self.brush_label = ValueLabel()
         self.brush = QSlider(Qt.Orientation.Horizontal)
@@ -770,7 +778,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         tools.addWidget(divider())
         # Changing the whole image (rather than an area of it): folded until needed.
         self.details_toggle = self._disclosure(tr("画像の調整"))
-        self.details_toggle.setToolTip(tr("切り抜き・回転・反転・色調（超解像は「⋯ → その他」）"))
+        self.details_toggle.setToolTip(tr("切り抜き・回転・反転・色調・質感（超解像は「⋯ → その他」）"))
         tools.addWidget(self.details_toggle)
         self.tool_details = QWidget()
         details = QVBoxLayout(self.tool_details)
@@ -797,6 +805,10 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.color_button_adjust = self._button(tr("色調の調整…"), lambda: self.editor_actions["color"].trigger(),
                                                 tr("明るさ・コントラスト・彩度・色相などを、プレビューを見ながら調整します。"))
         details.addWidget(self.color_button_adjust)
+        self.photo_button_adjust = self._button(tr("質感・写真効果…"), lambda: self.editor_actions["photo"].trigger(),
+                                                tr("粒状感・ノイズ・質感・明瞭度・シャープネス・周辺減光などを、プレビューを見ながら画像全体にかけます。"
+                                                   "部分的にかけるときは「効果」の道具を使います。"))
+        details.addWidget(self.photo_button_adjust)
         self.tool_details.hide()
         self.details_toggle.toggled.connect(self.show_details)
         tools.addWidget(self.tool_details)
@@ -1277,9 +1289,9 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.overwrite.setEnabled(not (has and getattr(self.document, "project", False)))
         if has and self.is_clipboard_path(self.document.path):
             self.overwrite.setEnabled(False)
-        for key in ("edit", "color", "metadata", "copy", "upscale"):
+        for key in ("edit", "color", "photo", "metadata", "copy", "upscale"):
             self.editor_actions[key].setEnabled(has and idle)
-        for widget in (self.crop_tool, self.color_button_adjust, *self.transform_buttons):
+        for widget in (self.crop_tool, self.color_button_adjust, self.photo_button_adjust, *self.transform_buttons):
             widget.setEnabled(has and idle)
         self.editor_actions["paste"].setEnabled(idle)
         self.editor_actions["quality"].setEnabled(idle)
@@ -1356,7 +1368,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.shape_button.setEnabled(not blocked and area)
         for button in (button for _, button in self.mode_buttons):
             button.setEnabled(not blocked)
-        for widget in self.drawing_widgets():
+        for widget in (*self.drawing_widgets(), *self.photo_widgets()):
             widget.setEnabled(not blocked)
         self.brush.setEnabled(not blocked and area and self.shape_combo.currentData() == "brush")
         self.brush_box.setEnabled(self.brush.isEnabled())
@@ -1627,8 +1639,17 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.error(tr("フォルダー・画像が見つかりません。移動・削除された可能性があります。"))
 
     def tool(self):
+        if self.mode == "photo":
+            # The effect is laid over the area at its own opacity, with its own soft edge (no expansion).
+            return Tool("photo", self.brush.value(), self.strength.value(), self.color, 0, opacity=self.strength.value(),
+                        effect=self.photo_settings, feather=self.photo_feather.value(), protect=self.photo_protect.isChecked())
         return Tool(self.mode, self.brush.value(), self.strength.value(), self.color, self.expansion.value(),
                     opacity=self.strength.value() if self.mode == "fill" else 100)
+
+    @staticmethod
+    def lowest_strength(mode):
+        """The fill can be fully transparent; the effect needs some of itself; the rest start at 2 px."""
+        return {"fill": 0, "photo": 1}.get(mode, 2)
 
     # Tools that draw (lines, text, shapes) rather than apply an effect to an area: no shape, brush or range.
     DRAWING_MODES = ("pen", "text", "deco")
@@ -1639,7 +1660,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.mode_strengths[self.mode] = self.strength.value()
         self.mode = mode
         self.strength.blockSignals(True)
-        self.strength.setRange(0 if mode == "fill" else 2, 100)
+        self.strength.setRange(self.lowest_strength(mode), 100)
         self.strength.setValue(self.mode_strengths[mode])
         self.strength.blockSignals(False)
         for value, button in self.mode_buttons:
@@ -1651,10 +1672,12 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             widget.setVisible(mode not in ("erase", "text", "deco"))
         # The pen, text and decorations have their own settings; the area tools' do not apply.
         area = mode not in self.DRAWING_MODES
-        for widget in (self.brush, self.brush_label, self.brush_box, self.expansion_row):
+        for widget in (self.brush, self.brush_label, self.brush_box):
             widget.setVisible(area)
+        self.expansion_row.setVisible(area and mode != "photo")  # the effect has its own soft edge instead
         self.pen_panel.setVisible(mode == "pen")
         self.deco_panel.setVisible(mode == "deco")
+        self.photo_panel.setVisible(mode == "photo")
         if mode not in ("text", "deco"):
             self.canvas.text_drag = None
             self.canvas.clear_text_preview()
@@ -1880,7 +1903,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         """Keyboard replacement for the former weaker/stronger buttons."""
         if self.busy() or self.mode == "erase" or isinstance(QApplication.focusWidget(), QLineEdit):
             return
-        self.strength.setValue(self.strength.value() + direction * (10 if self.mode in ("fill", "pen") else 2))
+        self.strength.setValue(self.strength.value() + direction * (10 if self.mode in ("fill", "pen", "photo") else 2))
 
     def tool_changed(self, *args):
         self.brush_label.set_parts(tr("ブラシの直径"), "")
@@ -1902,6 +1925,12 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
             self.strength_description.setText(self.drawing_hint())
             self.strength.setAccessibleName(tr("ペンの不透明度"))
             tip = tr("線の不透明度です。重なったところも濃くなりません。\n, で下げる / . で上げる（10%ずつ）")
+        elif self.mode == "photo":
+            self.strength_label.set_parts(tr("効果の適用量"), "")
+            self.strength_box.setSuffix("%")
+            self.strength_description.setText(self.photo_hint())
+            self.strength.setAccessibleName(tr("効果の適用量"))
+            tip = tr("「効果の設定…」で選んだ効果をかける強さです。下げると、元の画像と混ぜます。\n, で下げる / . で上げる（10%ずつ）")
         elif self.mode == "fill":
             self.strength_label.set_parts(tr("塗りつぶしの不透明度"), "")
             self.strength_box.setSuffix("%")
@@ -1928,7 +1957,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         for value, action in self.shape_actions.items():
             action.setChecked(value == self.canvas.shape)
         self.shape_button.setIcon(icon(self.canvas.shape))
-        self.shape_button.setText(tr("形：{name}").format(name=self.shape_combo.currentText()) + "  ▾")
+        self.shape_button.setText(self.shape_combo.currentText() + " ▾")
         self.shape_button.setAccessibleName(tr("形：{name}").format(name=self.shape_combo.currentText()))
         if not self.canvas.space_down and self.canvas.pan_start is None and (
                 self.mode == "text" or self.canvas.cursor().shape() == Qt.CursorShape.IBeamCursor):
@@ -1937,7 +1966,7 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.shape_combo.setToolTip(SHAPE_TIPS[self.canvas.shape]
                                     + (tr("\n囲んだ範囲の外側に適用します。") if self.canvas.invert_selection and self.canvas.shape != "brush" else ""))
         self.shape_button.setToolTip(
-            tr("モザイク・ぼかし・塗りつぶし・消しゴムをかける形です。クリックで選びます。") + "\n" + self.shape_combo.toolTip()
+            tr("モザイク・ぼかし・塗りつぶし・効果・消しゴムをかける形です。クリックで選びます。") + "\n" + self.shape_combo.toolTip()
             if self.mode not in self.DRAWING_MODES else tr("ペン・テキスト・デコでは、形は使いません。"))
         key = (self.document, self.document.revision, self.tool().effect_key) if self.document else None
         if not self.canvas.stroke and (key != self.prepared_effect_key or self.canvas.effect is None):
@@ -2058,14 +2087,23 @@ class Window(ArchiveFeatures, FolderFeatures, OutputFeatures, EditorFeatures, Ap
         self.pending_effect_key = key
         # A worker owns this immutable snapshot while the GUI edits only after completion.
         pixels = (document.original if tool.mode == "erase" else document.image).copy()
+        # The effect tool's image after a stroke (or its undo): only around the changed area again.
+        previous = self.canvas.effect if tool.mode == "photo" else None
+        changed = changed_area(document, self.prepared_effect_key, key) if previous is not None else None
         self.canvas.effect = None
-        self.canvas.message = tr("ブラシを準備中…")
+        self.canvas.message = tr("効果を準備中…") if tool.mode == "photo" else tr("ブラシを準備中…")
         self.canvas.ready = False
         self.canvas.update()
 
         def compute(cancel):
             check_cancel(cancel)
-            result = pixels if tool.mode == "erase" else make_effect(pixels, tool)
+            if tool.mode == "erase":
+                result = pixels
+            elif tool.mode == "photo":
+                result = (rerender(previous, pixels, tool.effect, changed, cancel=cancel) if changed is not None
+                          else render_effects(pixels, tool.effect, cancel=cancel))
+            else:
+                result = make_effect(pixels, tool)
             check_cancel(cancel)
             return result
 

@@ -38,12 +38,12 @@ COLOR_CONTROLS = {
     "red": (tr("赤"), (0, 200), 100, lambda v: f"{v}%", tr("赤の強さ")),
     "green": (tr("緑"), (0, 200), 100, lambda v: f"{v}%", tr("緑の強さ")),
     "blue": (tr("青"), (0, 200), 100, lambda v: f"{v}%", tr("青の強さ")),
-    "sharpness": (tr("シャープネス"), (0, 300), 100, lambda v: f"{v}%", tr("輪郭のくっきりさ。100%で変化なし")),
 }
 BASIC_COLORS = ("brightness", "contrast", "saturation", "hue", "exposure", "temperature", "gamma")
+# Sharpness (EditSpec.sharpness, still applied when given) is set in 「質感・写真効果」, with its
+# radius and threshold, instead of here.
 DETAIL_GROUPS = ((tr("明暗"), ("highlights", "shadows", "white", "black")),
-                 (tr("RGBバランス"), ("red", "green", "blue")),
-                 (tr("細部"), ("sharpness",)))
+                 (tr("RGBバランス"), ("red", "green", "blue")))
 
 
 def spin(value, maximum=32768, minimum=1):
@@ -224,13 +224,17 @@ class ImageEditDialog(QDialog):
         self.color_details = QWidget()
         details = self.color_grid(DETAIL_GROUPS)
         details.setContentsMargins(0, 4, 0, 0)
+        moved = QLabel(tr("シャープネス・質感・ノイズなどは「質感・写真効果…」で調整します。"))
+        moved.setObjectName("faint")
+        moved.setWordWrap(True)
+        details.addWidget(moved, details.rowCount(), 0, 1, 3)
         self.color_details.setLayout(details)
         self.color_details.hide()
         self.detail_toggle.toggled.connect(self.show_color_details)
         outer.addWidget(self.color_details)
         outer.addStretch(1)
         # Ordered like EditSpec so tests and callers can rely on the first field being brightness.
-        self.color_fields = [self.color_controls[name][0] for name in COLOR_FIELDS]
+        self.color_fields = [self.color_controls[name][0] for name in COLOR_FIELDS if name in self.color_controls]
         self.color_history = [self.color_state()]
         self.color_index = 0
         self.restoring = False
