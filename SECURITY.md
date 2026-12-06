@@ -38,8 +38,8 @@ Sumīreは、画像に含まれる情報を消すためのアプリです。消�
 
 | 鍵 | 指紋 |
 | --- | --- |
-| 署名鍵 | （1.8.0 の公開時に記載します） |
-| 回復鍵 | （1.8.0 の公開時に記載します） |
+| 署名鍵 | `SHA256:RB7u44LG+kOY1EnNANLqpNNKT0+fq52Jl5iWdA8NlWM` |
+| 回復鍵 | `SHA256:ai+/ak/VMdq7XU4ZHxhrJixqlEz9tqtBXMW9qglzz+4` |
 
 手動で確かめるときは、ソースの `python -m scripts.update_manifest allowed-signers -o allowed_signers` で鍵の一覧を作り、次を実行します。
 

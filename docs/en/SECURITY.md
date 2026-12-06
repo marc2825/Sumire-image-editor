@@ -38,8 +38,8 @@ In-app updates ([In-app updates](UPDATES.md)) use a release only after checking 
 
 | Key | Fingerprint |
 | --- | --- |
-| Signing key | (to be filled in when 1.8.0 is published) |
-| Recovery key | (to be filled in when 1.8.0 is published) |
+| Signing key | `SHA256:RB7u44LG+kOY1EnNANLqpNNKT0+fq52Jl5iWdA8NlWM` |
+| Recovery key | `SHA256:ai+/ak/VMdq7XU4ZHxhrJixqlEz9tqtBXMW9qglzz+4` |
 
 To check by hand, create the key list with `python -m scripts.update_manifest allowed-signers -o allowed_signers` in the source, then run:
 

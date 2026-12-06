@@ -38,8 +38,8 @@ Sumīre 是用于删除图像中所含信息的应用。对于本应删除的信
 
 | 密钥 | 指纹 |
 | --- | --- |
-| 签名密钥 | （将在 1.8.0 发布时填写） |
-| 恢复密钥 | （将在 1.8.0 发布时填写） |
+| 签名密钥 | `SHA256:RB7u44LG+kOY1EnNANLqpNNKT0+fq52Jl5iWdA8NlWM` |
+| 恢复密钥 | `SHA256:ai+/ak/VMdq7XU4ZHxhrJixqlEz9tqtBXMW9qglzz+4` |
 
 手动验证时，用源代码中的 `python -m scripts.update_manifest allowed-signers -o allowed_signers` 生成密钥列表，然后执行：
 
