@@ -29,6 +29,7 @@ On the first start, choose whether to overwrite the originals or save to a separ
 - Tabs, moving between folders, numbered renaming, duplicate removal, side-by-side comparison
 - Format conversion, file size reduction (with an optional size limit), export with a watermark or signature, collages
 - Crop, rotate, colour adjustment, upscaling
+- Texture and photo effects (grain, noise, texture, clarity, sharpness, vignette, blur and more; on the whole image, with the brush, or on many images at once; with presets)
 - Hand images without metadata to NovelAI or other apps
 - View and sort the images in a ZIP without extracting it, and export only the chosen ones (the ZIP is not changed)
 

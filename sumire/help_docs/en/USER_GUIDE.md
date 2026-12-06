@@ -29,7 +29,7 @@ If saving fails, your edits stay. Check the reason shown and save again.
 
 ## 3. Hide
 
-Choose Mosaic, Blur or Fill in the right panel and trace over what you want to hide. Besides the brush, you can use a rectangle, ellipse, polygon or lasso. To choose the shape, press “Shape: Brush ▾” to the right of the Eraser.
+Choose Mosaic, Blur or Fill in the right panel and trace over what you want to hide. Besides the brush, you can use a rectangle, ellipse, polygon or lasso. To choose the shape, press “Brush ▾” to the right of the Eraser.
 
 - Ctrl+Z / Ctrl+Y: undo / redo
 - Back to the start (in the bar above the image, left of Undo): goes back to how the image was when opened, in one step. Redo steps forward one at a time.
@@ -116,11 +116,12 @@ In a tab that opened a folder, a folder bar appears above the list.
 
 It contains the unedited image, so do not share it with your finished images.
 
-## Crop, rotate and colour
+## Crop, rotate, colour and texture
 
 - Crop: “Crop and resize…” in “Adjust the image” in the right panel. Drag the corners or edges to set the area and drag inside to move it. You can also type numbers, and “Set the output size” enlarges or reduces the result.
 - Rotate and flip: the buttons in “Adjust the image” apply at once.
-- Colour: “Adjust colours…” in the same place. “More adjustments” adds highlights, shadows, white / black level, RGB balance and sharpness.
+- Colour: “Adjust colours…” in the same place. “More adjustments” adds highlights, shadows, white / black level and RGB balance.
+- Texture and photo effects: “Texture and photo effects…” in the same place. Applies grain, noise, texture, clarity, sharpness, a vignette, blur and more to the whole image, with a preview. To apply them to part of the image, paint with the Effects tool. By default, areas processed with the mosaic and so on are left alone.
 
 All of these can be undone. When overwriting, Sumīre asks before cropping.
 

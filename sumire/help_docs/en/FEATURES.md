@@ -40,6 +40,7 @@ If you are new, start with [Getting started](USER_GUIDE.md).
 | Crop or resize | “Crop and resize…” in “Adjust the image” in the right panel. Drag the corners or edges to set the area |
 | Rotate or flip | “Adjust the image” in the right panel |
 | Adjust colours | “Adjust colours…” in “Adjust the image” |
+| Add a photographic look | “Texture and photo effects…” in “Adjust the image” (whole image), “Effects” in the right panel (where you paint), “Apply texture and photo effects to many images…” in “⋯” or the right-click menu (other images). Grain, noise, texture, clarity, sharpness, vignette, blur and more, with presets |
 | Zoom | Type a number into the zoom box below the image, the Fit to window button (F), “100%”, or Ctrl+wheel |
 | Enlarge | “More → Upscale” in “⋯” or the image's right-click menu (1.5–4×) |
 | Reuse settings | Edit presets in the right panel |

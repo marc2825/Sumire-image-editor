@@ -60,6 +60,10 @@ Only images whose metadata was kept for restoring can be restored. It cannot be 
 The eraser returns to the unedited image Sumīre remembers. After an image is overwritten and the app is closed, the unedited state no longer exists, so it cannot be brought back.
 To be able to fix things later, save to a separate folder or save an edit project.
 
+## Do the texture and photo effects weaken a mosaic?
+
+By default (“Leave processed areas alone” on), areas processed with the mosaic, blur, fill, pen and so on get no effects. With it off, the effects reach those areas too, but they only use the current pixels (the mosaic, not what was under it), so nothing hidden comes back. The Mask stays the same.
+
 ## Saving or renaming fails
 
 Check for a file with the same name, characters that cannot be used, write permission, free space, and whether another app has the file open. Your edits stay even if it fails.

@@ -9,7 +9,7 @@ Every feature in detail. To get going quickly, read the in-app help (F1) or [Get
 - Centre: the image, with a bar above and below it
 - Above the image: show or hide the list, ← →, the image name, “4 / 111”, undo / redo, the save state, whether there is metadata, “Remove metadata”, Share (NovelAI i2i, Copy image, Drag to share), “⋯” (overwrite, save as, metadata, upscale, restore the original from before overwriting and more), “Overwrite and next”, show or hide the tools
 - Below the image: “Accept”, “Hold”, “Reject”, “Then next”, the custom tags, “Compare”, “Mask”, the image size, zoom (you can type a number), Fit to window, “100%”
-- Right: “Tools” (Mosaic, Blur, Fill, Pen, Text, Deco, Eraser) and “Shape”, brush diameter and strength, area expansion, edit presets, “Adjust the image” (crop, rotate, flip, colour). At the foot, “Reset edits and mask”, and “Restore original” while originals are overwritten and kept
+- Right: “Tools” (Mosaic, Blur, Fill, Pen, Text, Deco, Effects, Eraser) and “Shape”, brush diameter and strength, area expansion, edit presets, “Adjust the image” (crop, rotate, flip, colour, texture and photo effects). At the foot, “Reset edits and mask”, and “Restore original” while originals are overwritten and kept
 
 The buttons at both ends of the bar above the image, or Ctrl+B (list) / Ctrl+Shift+B (tools), fold the list and the tools away. A narrow window folds them automatically.
 
@@ -101,10 +101,11 @@ How saving works and what is checked is described in [Saving and privacy](SAVING
 - Text: writes text into the image. Press it again (T) to go back to your tool (see “Text” below).
 - Pen: draws lines straight on the image. Press it again (P) to go back to your tool (see “Pen” below).
 - Deco: puts stars, hearts, notes, snowflakes, dog paw prints and more on the image. Press it again (D) to go back to your tool (see “Deco” below).
+- Effects: applies photo-like effects such as grain, noise and texture where you paint (see “Texture and photo effects” below).
 
 ### Choosing the area
 
-- Shapes: Brush, Rectangle, Ellipse, Polygon, Lasso. Press the “Shape: Brush ▾” button to the right of the Eraser to open the list, and choose one there (it also shows how each works). The Pen, Text and Deco do not use a shape.
+- Shapes: Brush, Rectangle, Ellipse, Polygon, Lasso. Press the “Brush ▾” button to the right of the Eraser to open the list, and choose one there (it also shows how each works). The Pen, Text and Deco do not use a shape.
 - Polygon: click to add points; Enter or double-click finishes. Backspace removes the last point, Esc cancels.
 - Lasso: drag around an area. The first closed region formed where the line crosses itself is edited (nothing happens if it never crosses).
 - Apply outside: turn on “⋯ → More → Invert selection” to edit outside the next enclosed area (not for the brush).
@@ -118,7 +119,7 @@ How saving works and what is checked is described in [Saving and privacy](SAVING
 - “Mask” (M): tints the edited areas blue (the tint is not saved)
 - “Reset edits and mask”: removes all edits. Ctrl+Z undoes it.
 - “Back to the start” (in the bar above the image, left of Undo): goes back to how the image was when opened in one step, without pressing Undo over and over. Redo steps forward one at a time. The history holds the last 80 steps (fewer for large images); earlier steps cannot be undone. In that case, “Reset edits and mask” returns to the original.
-- Edit presets: save the tool, size, strength, colour, shape and area expansion under a name (in the right panel, under the sliders).
+- Edit presets: save the tool, size, strength, colour, shape and area expansion under a name (in the right panel, under the sliders). The Pen, Text, Deco and Effects cannot be saved (effects presets are saved in the “Texture and photo effects” window).
 
 ### Copy the processed area to other images
 
@@ -181,10 +182,78 @@ Edited areas (the mask) are kept in the records and come back when the image is 
 
 - Crop: “Crop and resize…” in “Adjust the image” in the right panel. Drag the corners or edges to make the frame smaller and drag inside to move it. You can also type numbers, and “Set the output size” enlarges or reduces the result.
 - Rotate and flip: the buttons in “Adjust the image” apply at once.
-- Colour: “Adjust colours…” in “Adjust the image”. Brightness, contrast, saturation, hue, exposure, temperature and gamma, plus highlights, shadows, white / black level, RGB balance and sharpness under “More adjustments”. Double-click a slider to reset it.
+- Colour: “Adjust colours…” in “Adjust the image”. Brightness, contrast, saturation, hue, exposure, temperature and gamma, plus highlights, shadows, white / black level and RGB balance under “More adjustments”. Double-click a slider to reset it (sharpness has moved to “Texture and photo effects”).
 - Upscale: “⋯ → More → Upscale”. Enlarges 1.5–4× (up to 32,768 px per side and 24 million pixels). Hidden areas are never recovered.
 
 All of these change the image and the mask together, and Undo reverts them. When overwriting, Sumīre asks before cropping or upscaling. After overwriting and quitting, cropped-off parts cannot be brought back.
+
+## Texture and photo effects
+
+Adds photo-like grain, noise and lens effects, and makes detail stronger or weaker. Everything is calculated on your PC (CPU), at the image's full resolution.
+
+### Applying them
+
+- Whole image: “Texture and photo effects…” in “Adjust the image” (also under “⋯ → More”). Set the effects and press “Apply to the whole image”.
+- Part of the image: “Apply with the brush” in the same window, or the Effects tool. Paint, or enclose an area with a rectangle, ellipse, polygon or lasso.
+  - Effect amount (1–100%): lower mixes the effects with the original.
+  - Soft edge (0–200 px): fades the edge of the area.
+  - Painting over the same place in one stroke does not make it stronger; each new stroke applies the effects again.
+- Many images at once: “Apply texture and photo effects to many images…” in “⋯”, the right-click menu or “Export and batch” below the list. Applies the current settings or a preset to the selected images or the other images in the list and saves them the current way (the shown image is not included).
+
+All of these can be undone. The size and transparency stay the same.
+
+### Processed areas
+
+- “Leave processed areas alone” (on by default): areas processed with the mosaic, blur, fill, pen and so on (the Mask area) are kept as they are. The effects never weaken what you hid.
+- Areas with effects are not added to the Mask (they are not hidden areas).
+
+### The settings window
+
+- Preview: “Whole” (reduced; click a place to see it at 100%), “100%” (actual pixels; drag to move), “Compare” (the image without the effects while held). Check fine grain and texture at 100%.
+- Undo and redo (Ctrl+Z, Ctrl+Y), “Reset all”, “Reset” per group, and double-click a slider to reset it.
+- Grain pattern: the pattern of the noise, grain and skin texture. The same pattern always gives the same result; “New grain pattern” changes it.
+
+| Group | Effects |
+| --- | --- |
+| Texture and sharpness | Texture (fine detail ±), clarity (middle-scale contrast ±), sharpness (± with radius and threshold) |
+| Frequency separation | Detail, even out blotches (edges kept), separation radius |
+| Shine and skin | Less shine (strong shine blended into the colour around it; catchlights kept), skin texture (fine texture on areas that are too smooth) |
+| Noise and grain | Film grain (size, roughness, colour grain), sensor noise (colour noise, in the shadows) |
+| Lens | Soft focus, bloom (light spilling over), lens blur (discs of light), less resolution |
+| Vignette and chromatic aberration | Vignette ± (extent, smoothness), chromatic aberration ±, position of the centre |
+
+Highlights, shadows and the white and black levels are in “Adjust colours”.
+
+### Which effect to use
+
+- Detail (each works at a different size)
+  - Sharpness: edges, 1–3 px. Crisper edges, or softer edges that are too crisp.
+  - Texture: fine texture such as skin, hair and the weave of cloth. Large shapes and strong edges hardly change.
+  - Clarity: middle-sized contrast (depth). Minus gives a softer look.
+  - Frequency separation: splits the detail from the smooth parts, colour included. Evening out blotches keeps the edges, so it suits retouching skin.
+- Noise
+  - Film grain: soft, clumped grain, strongest in the midtones. For a film look.
+  - Sensor noise: fine noise per pixel and coarser colour noise, stronger in dark areas. For a digital camera or smartphone look.
+- Softness and light
+  - Soft focus: light glows while the edges stay. For portraits and backlight.
+  - Bloom: light spills only from bright areas. Dark areas do not change.
+  - Lens blur: blurs everything and turns bright points into discs of light. Brush it over the background.
+  - Less resolution: loses only the fine detail, like a camera with fewer pixels. No glow.
+  - The Blur tool hides content and goes into the mask. The effects do not.
+- Less shine moves only whitish shine towards the colour around it. To lower all bright areas, use the highlights in “Adjust colours”.
+- Skin texture adds texture only to smooth areas of middle lightness. Film grain adds grain to the whole image.
+
+### Presets
+
+- Built in: Natural photo, Smartphone photo, Soft portrait, Compact digital camera, Film photo, Soft hair, Subtle skin texture. Each effect can still be adjusted afterwards.
+- “Save…” keeps the current settings under a name, also offered when applying to many images. “Delete” removes only saved ones. “Reset all settings” in Settings removes them.
+- “Soft hair” and “Subtle skin texture” are meant for the brush, on hair or skin only.
+
+### Notes
+
+- These are finishing touches towards a photographic look. They do not copy real skin or textures, and nothing analyses what the image shows to adjust itself.
+- Large images take longer. At 24 megapixels, one preset takes about 5–15 seconds and all the effects about 30 seconds (the test machine and the full figures are in the [technical notes, in Japanese](../technical/PHOTO_EFFECTS.md#性能)).
+- With the Effects tool, the effects around each stroke are prepared again after it (you cannot paint until they are ready). The more effects, and the wider they reach, the longer it takes.
 
 ## Sorting
 
