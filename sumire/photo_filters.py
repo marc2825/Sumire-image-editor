@@ -278,18 +278,29 @@ def gloss(planes, frame, amount, level):
     r, g, b = planes
     radius = gloss_radius(frame)
     lowest = ev(lambda a: a["min"](a["min"](a["r"], a["g"]), a["b"]), r=r, g=g, b=b)
-    highest = ev(lambda a: a["max"](a["max"](a["r"], a["g"]), a["b"]), r=r, g=g, b=b)
     lifted = ev(lambda a: a["max"](a["n"] - a["s"], 0.0), n=blur(lowest, 2.0 * frame.unit), s=blur(lowest, radius))
-    tone = tone_mask(planes, max(0.05, level / 100 - 0.1), min(1.0, level / 100 + 0.1)).convert("F")
     share = amount / 100 * 0.9
+    # The widest look around of all the steps, so its strips are the largest: the weight is built
+    # factor by factor (multiplied in the same order as in one expression, so the same values) and
+    # each working plane goes as soon as its factor is done.
+    tone = tone_mask(planes, max(0.05, level / 100 - 0.1), min(1.0, level / 100 + 0.1)).convert("F")
+    weight = ev(lambda a: a["t"] * (share / 255) * a["min"](a["l"] * (1 / 30), 1.0), t=tone, l=lifted)
+    del tone
     # Shine is nearly the colour of the light: little difference between the channels for its brightness.
+    highest = ev(lambda a: a["max"](a["max"](a["r"], a["g"]), a["b"]), r=r, g=g, b=b)
+    weight = ev(lambda a: a["w"] * smoothstep(a, 1.0 - (a["h"] - a["n"]) / (a["h"] + 1.0), 0.72, 0.9), w=weight, h=highest, n=lowest)
+    del highest, lowest
     # A small, isolated highlight (the light in the eyes) has little lifted area around it: kept.
     spread = blur(lifted, 6.0 * frame.unit)
-    weight = ev(lambda a: a["t"] * (share / 255) * a["min"](a["l"] * (1 / 30), 1.0)
-                * smoothstep(a, 1.0 - (a["h"] - a["n"]) / (a["h"] + 1.0), 0.72, 0.9)
-                * smoothstep(a, a["s"] / (a["l"] + 1.0), 0.25, 0.6), t=tone, l=lifted, h=highest, n=lowest, s=spread)
-    local = blur_rgb(planes, radius)
-    return tuple(ev(lambda a: a["p"] - a["w"] * a["max"](a["p"] - a["l"], 0.0), p=p, w=weight, l=l) for p, l in zip(planes, local))
+    weight = ev(lambda a: a["w"] * smoothstep(a, a["s"] / (a["l"] + 1.0), 0.25, 0.6), w=weight, s=spread, l=lifted)
+    del spread, lifted
+    # The colour around, one channel at a time (the same values as the three blurred together).
+    result = []
+    for plane in planes:
+        local = blur(plane, radius)
+        result.append(ev(lambda a: a["p"] - a["w"] * a["max"](a["p"] - a["l"], 0.0), p=plane, w=weight, l=local))
+        del local
+    return tuple(result)
 
 
 # --- noise and grain --------------------------------------------------------------------------------------
