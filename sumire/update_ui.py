@@ -106,7 +106,7 @@ class UpdatePanel(QWidget):
 
     def __init__(self, window, dialog, env: service.Environment | None = None):
         super().__init__()
-        self.window = window
+        self.window = window  # type: ignore[method-assign]  # the main window; QWidget.window() is not used here
         self.dialog = dialog
         self.env = env or environment()
         self.found: service.Check | None = None
